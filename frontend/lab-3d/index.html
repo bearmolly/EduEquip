@@ -70,15 +70,18 @@
       </div>
     </div>
 
-    <!-- 1. Whiteboard Reading Mode Modal -->
+    <!-- 1. Whiteboard Reading Mode Modal (Draggable header) -->
     <div id="boardModal" class="modal-backdrop" hidden>
-      <div class="modal-card board-card">
-        <div class="modal-head">
-          <div>
-            <h2 id="boardSlideTitle">希沃交互白板 · 课件阅读</h2>
-            <small style="color:#5a6f86;font-size:12px;">本地教学课件演示（离线内容，不宣称接入希沃官方服务）</small>
+      <div id="boardCard" class="modal-card board-card">
+        <div id="boardDragHandle" class="modal-head drag-handle" title="按住标题栏可自由拖动窗口">
+          <div class="head-title-wrap">
+            <span class="drag-grip" aria-hidden="true">⋮⋮</span>
+            <div>
+              <h2 id="boardSlideTitle">希沃交互白板 · 课件阅读</h2>
+              <small style="color:#5a6f86;font-size:12px;">本地教学课件演示（离线内容，不宣称接入希沃官方服务）</small>
+            </div>
           </div>
-          <button id="boardClose" class="close-btn" type="button">返回场景 (Esc)</button>
+          <button id="boardClose" class="close-btn" type="button" data-no-drag>返回场景 (Esc)</button>
         </div>
         <div class="board-viewport">
           <img id="boardSlideImg" alt="中文化学教学课件" />
@@ -99,15 +102,18 @@
       </div>
     </div>
 
-    <!-- 2. Instrument 3D Close-Up Viewer Modal -->
-    <div id="kitModal" class="modal-backdrop" hidden>
-      <div class="modal-card kit-card">
-        <div class="modal-head">
-          <div>
-            <h2 id="kitTitle">玻璃仪器近景查看</h2>
-            <small id="kitSubtitle" style="color:#5a6f86;font-size:12px;">玻璃仪器组</small>
+    <!-- 2. Instrument 3D Close-Up Viewer Modal (Light translucent backdrop + Draggable header) -->
+    <div id="kitModal" class="modal-backdrop backdrop-light" hidden>
+      <div id="kitCard" class="modal-card kit-card">
+        <div id="kitDragHandle" class="modal-head drag-handle" title="按住标题栏可自由拖动窗口">
+          <div class="head-title-wrap">
+            <span class="drag-grip" aria-hidden="true">⋮⋮</span>
+            <div>
+              <h2 id="kitTitle">玻璃仪器近景查看</h2>
+              <small id="kitSubtitle" style="color:#5a6f86;font-size:12px;">玻璃仪器组</small>
+            </div>
           </div>
-          <button id="kitClose" class="close-btn" type="button">返回场景 (Esc)</button>
+          <button id="kitClose" class="close-btn" type="button" data-no-drag>返回场景 (Esc)</button>
         </div>
         <div class="kit-body">
           <div class="kit-stage-wrap">
@@ -139,16 +145,22 @@
       </div>
     </div>
 
-    <!-- 3. Equipment Detail Modal -->
-    <div id="detailModal" class="modal-backdrop" hidden>
-      <div class="modal-card detail-card">
-        <div class="modal-head">
-          <h2 id="detailTitle">设备详情</h2>
-          <button id="detailClose" class="close-btn" type="button">关闭 (Esc)</button>
+    <!-- 3. Non-Blocking Draggable Equipment Floating Card (zero backdrop blur/dimming!) -->
+    <div id="detailModal" class="floating-layer" hidden>
+      <div id="detailCard" class="modal-card detail-card floating-card" role="dialog" aria-labelledby="detailTitle">
+        <div id="detailDragHandle" class="modal-head drag-handle" title="按住标题栏上下左右自由拖动">
+          <div class="head-title-wrap">
+            <span class="drag-grip" aria-hidden="true">⋮⋮</span>
+            <h2 id="detailTitle">设备详情</h2>
+            <span class="drag-hint-pill">可拖动</span>
+          </div>
+          <button id="detailClose" class="close-btn" type="button" data-no-drag>关闭 (Esc)</button>
         </div>
         <div class="detail-body">
-          <span id="detailBadge" class="pill-badge"></span>
-          <small id="detailInstance" style="color:#5a6f86;font-size:12.5px;"></small>
+          <div class="detail-subrow">
+            <span id="detailBadge" class="pill-badge"></span>
+            <small id="detailInstance" style="color:#5a6f86;font-size:12px;"></small>
+          </div>
           <div class="info-block">
             <h4>教学用途</h4>
             <p id="detailDesc"></p>

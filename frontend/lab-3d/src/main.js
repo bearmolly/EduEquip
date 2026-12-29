@@ -15,6 +15,7 @@ import {
   tuneGlassAndMaterials,
   InstrumentCloseupViewer,
 } from './inspectors.js';
+import { makeDraggable } from './draggable.js';
 
 const params = new URLSearchParams(location.search);
 const IS_EMBED = params.get('embed') === '1';
@@ -42,6 +43,8 @@ const ui = {
   joystickKnob: $('joystickKnob'),
   // Whiteboard modal
   boardModal: $('boardModal'),
+  boardCard: $('boardCard'),
+  boardDragHandle: $('boardDragHandle'),
   boardImg: $('boardSlideImg'),
   boardTitle: $('boardSlideTitle'),
   boardCounter: $('boardSlideCounter'),
@@ -54,6 +57,8 @@ const ui = {
   boardClose: $('boardClose'),
   // Instrument closeup modal
   kitModal: $('kitModal'),
+  kitCard: $('kitCard'),
+  kitDragHandle: $('kitDragHandle'),
   kitCanvas: $('kitCanvas'),
   kitTabs: $('kitTabs'),
   kitTitle: $('kitTitle'),
@@ -67,8 +72,10 @@ const ui = {
   kitReset: $('kitReset'),
   kitConsult: $('kitConsult'),
   kitClose: $('kitClose'),
-  // Equipment detail drawer/modal
+  // Equipment detail floating card
   detailModal: $('detailModal'),
+  detailCard: $('detailCard'),
+  detailDragHandle: $('detailDragHandle'),
   detailBadge: $('detailBadge'),
   detailTitle: $('detailTitle'),
   detailInstance: $('detailInstance'),
@@ -306,11 +313,44 @@ async function init() {
   let hotspotsVisible = true;
   let savedCameraSnap = null;
   let savedHotspotsState = true;
+  let detailOpenedPose = null;
   let activeModal = null; // 'board' | 'kit' | 'detail' | 'sales' | null
   let currentSlideIdx = 0;
   let boardZoom = 1.0;
   let currentInstanceId = null;
   let currentSubInstId = 'rack';
+
+  const isBlockingModal = () => activeModal === 'board' || activeModal === 'kit' || activeModal === 'sales';
+
+  // Draggable managers for Equipment Floating Card, Kit Closeup Modal, and Whiteboard Modal
+  const clearHoverOnDrag = () => {
+    ui.hoverTip.hidden = true;
+    picker.setHover(null);
+  };
+  const detailDrag = makeDraggable(ui.detailCard, ui.detailDragHandle, {
+    margin: 12,
+    onDragStart: clearHoverOnDrag,
+    getDefaultPos(cardEl) {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const w = cardEl.offsetWidth || Math.min(348, vw - 24);
+      const h = cardEl.offsetHeight || 360;
+      if (vw <= 768) {
+        // Mobile: light bottom floating card leaving upper 3D view clear
+        return {
+          left: Math.round((vw - w) / 2),
+          top: Math.max(54, vh - h - 66),
+        };
+      }
+      // Desktop: right side below top-right toolbar so center-left 3D equipment shines clearly
+      return {
+        left: vw - w - 18,
+        top: 64,
+      };
+    },
+  });
+  const kitDrag = makeDraggable(ui.kitCard, ui.kitDragHandle, { margin: 12, onDragStart: clearHoverOnDrag });
+  const boardDrag = makeDraggable(ui.boardCard, ui.boardDragHandle, { margin: 12, onDragStart: clearHoverOnDrag });
 
   // Preload slide textures for syncing live 3D Seewo whiteboard screen when flipping pages!
   const texLoader = new THREE.TextureLoader();
@@ -362,9 +402,22 @@ async function init() {
     }
   }
 
+  function hasUserExploredSinceDetailOpen() {
+    if (!detailOpenedPose) return false;
+    const cur = controller.getStateSnapshot();
+    const moveDist = Math.hypot(cur.position[0] - detailOpenedPose.position[0], cur.position[2] - detailOpenedPose.position[2]);
+    let dyaw = (cur.yaw - detailOpenedPose.yaw) % (Math.PI * 2);
+    if (dyaw > Math.PI) dyaw -= Math.PI * 2;
+    if (dyaw < -Math.PI) dyaw += Math.PI * 2;
+    const dpitch = Math.abs(cur.pitch - detailOpenedPose.pitch);
+    return moveDist > 0.35 || Math.abs(dyaw) > 0.28 || dpitch > 0.22;
+  }
+
   function closeInspectAndRestore() {
     const wasModal = activeModal;
+    const exploredFreely = wasModal === 'detail' && hasUserExploredSinceDetailOpen();
     activeModal = null;
+    detailOpenedPose = null;
     ui.boardModal.hidden = true;
     ui.kitModal.hidden = true;
     ui.detailModal.hidden = true;
@@ -378,7 +431,9 @@ async function init() {
     if (savedCameraSnap) {
       const snap = savedCameraSnap;
       savedCameraSnap = null;
-      controller.restoreStateSmooth(snap, 0.55);
+      if (!exploredFreely) {
+        controller.restoreStateSmooth(snap, 0.55);
+      }
     }
     return wasModal;
   }
@@ -421,15 +476,20 @@ async function init() {
   function openBoardReadingMode() {
     activeModal = 'board';
     controller.paused = true;
+    ui.detailModal.hidden = true;
+    ui.kitModal.hidden = true;
     boardZoom = 1.0;
     ui.boardImg.style.transform = 'scale(1)';
     syncBoardSlide(currentSlideIdx);
     ui.boardModal.hidden = false;
+    boardDrag.dockDefault();
   }
 
   async function openKitCloseupMode(instanceId, subId = 'rack') {
     activeModal = 'kit';
     controller.paused = true;
+    ui.detailModal.hidden = true;
+    ui.boardModal.hidden = true;
     currentInstanceId = instanceId;
     const prod = resolveEffectiveProduct(equipmentMap, 'kit');
     const instMeta = equipmentMap.instances[instanceId];
@@ -451,6 +511,7 @@ async function init() {
     });
 
     ui.kitModal.hidden = false;
+    kitDrag.dockDefault();
     await selectSubInstrument(currentSubInstId);
   }
 
@@ -471,8 +532,12 @@ async function init() {
     if (!instMeta) return;
     const prod = resolveEffectiveProduct(equipmentMap, instMeta.productId);
     if (!prod) return;
+    const wasHidden = ui.detailModal.hidden;
+    ui.boardModal.hidden = true;
+    ui.kitModal.hidden = true;
     activeModal = 'detail';
-    controller.paused = true;
+    // Keep 3D lab fully interactive (drag look, wheel zoom, WASD walk, click other equipment) while floating card is open!
+    controller.paused = false;
     currentInstanceId = instanceId;
 
     ui.detailBadge.textContent = `${equipmentMap.scheme.title} · ${prod.isStandalonePublic ? '方案设备' : '仅作方案配套'}`;
@@ -482,6 +547,27 @@ async function init() {
     ui.detailStructure.textContent = prod.structure;
     ui.detailMeta.innerHTML = buildMetaListHTML(prod, instMeta);
     ui.detailModal.hidden = false;
+
+    if (wasHidden || !detailDrag.isCustomPositioned()) {
+      detailDrag.dockDefault();
+    } else {
+      detailDrag.clampToViewport();
+    }
+    detailOpenedPose = controller.getStateSnapshot();
+  }
+
+  function computeFramedLookAt(standPos, rawLookAt, willShowRightCard) {
+    if (!willShowRightCard || window.innerWidth <= 768) return rawLookAt;
+    // Shift lookAt slightly rightward from camera's perspective so 3D equipment sits cleanly in center-left safe zone!
+    const dx = rawLookAt[0] - standPos[0];
+    const dz = rawLookAt[2] - standPos[2];
+    const horiz = Math.hypot(dx, dz);
+    if (horiz < 0.25) return rawLookAt;
+    // Camera forward = (dx, dz)/horiz; horizontal right vector = (-dz/horiz, dx/horiz)
+    const rx = -dz / horiz;
+    const rz = dx / horiz;
+    const shift = Math.min(0.42, horiz * 0.17);
+    return [rawLookAt[0] + rx * shift, rawLookAt[1], rawLookAt[2] + rz * shift];
   }
 
   function handleSelectEquipment(instanceId, subHint = null) {
@@ -491,6 +577,7 @@ async function init() {
     ui.hoverTip.hidden = true;
     picker.setHover(null);
 
+    const opensFloatingDetail = instMeta.productId !== 'board' && instMeta.productId !== 'kit';
     const openAction = () => {
       if (instMeta.productId === 'board') {
         openBoardReadingMode();
@@ -505,14 +592,17 @@ async function init() {
     const dist = Math.hypot(camera.position.x - stand[0], camera.position.z - stand[2]);
     // If far away, smoothly walk along walkable aisles to stand beside the equipment, then open inspection!
     if (dist > 1.75) {
-      controller.navigateTo(stand, instMeta.lookAt, {
+      const targetLook = computeFramedLookAt(stand, instMeta.lookAt, opensFloatingDetail);
+      controller.navigateTo(stand, targetLook, {
         fov: instMeta.productId === 'board' ? 46 : 48,
         speed: 3.1,
         onComplete: openAction,
       });
     } else {
-      // Already close: gently aim toward it and open directly
-      controller.navigateTo([camera.position.x, stand[1], camera.position.z], instMeta.lookAt, {
+      // Already close: gently aim toward it (leaving right-side room for floating card) and open directly
+      const curPos = [camera.position.x, stand[1], camera.position.z];
+      const targetLook = computeFramedLookAt(curPos, instMeta.lookAt, opensFloatingDetail);
+      controller.navigateTo(curPos, targetLook, {
         fov: instMeta.productId === 'board' ? 46 : Math.min(camera.fov, 50),
         speed: 3.5,
         onComplete: openAction,
@@ -523,7 +613,7 @@ async function init() {
   // Controller setup
   const controller = new LabController(camera, ui.canvas, {
     onHover(cx, cy) {
-      if (IS_MOBILE || activeModal) {
+      if (IS_MOBILE || isBlockingModal()) {
         ui.hoverTip.hidden = true;
         picker.setHover(null);
         return;
@@ -549,7 +639,7 @@ async function init() {
       }
     },
     onClick(cx, cy) {
-      if (activeModal) return;
+      if (isBlockingModal()) return;
       const res = picker.pick(cx, cy, ui.canvas);
       if (!res) return;
       if (res.kind === 'equipment') {
@@ -677,10 +767,18 @@ async function init() {
   // Sales modal events
   ui.salesClose.addEventListener('click', () => {
     ui.salesModal.hidden = true;
-    if (!ui.kitModal.hidden) activeModal = 'kit';
-    else if (!ui.detailModal.hidden) activeModal = 'detail';
-    else if (!ui.boardModal.hidden) activeModal = 'board';
-    else closeInspectAndRestore();
+    if (!ui.kitModal.hidden) {
+      activeModal = 'kit';
+      controller.paused = true;
+    } else if (!ui.detailModal.hidden) {
+      activeModal = 'detail';
+      controller.paused = false;
+    } else if (!ui.boardModal.hidden) {
+      activeModal = 'board';
+      controller.paused = true;
+    } else {
+      closeInspectAndRestore();
+    }
   });
   ui.salesCopy.addEventListener('click', async () => {
     const phone = ui.salesPhone.textContent;
@@ -790,8 +888,8 @@ async function init() {
 
     renderer.render(scene, camera);
 
-    // Project lightweight 3D hotspot anchors only when enabled and no modal open
-    if (hotspotsVisible && !activeModal) {
+    // Project lightweight 3D hotspot anchors only when enabled and no blocking modal open
+    if (hotspotsVisible && !isBlockingModal()) {
       const w = ui.stage.clientWidth;
       const h = ui.stage.clientHeight;
       for (const item of hotspotEls) {
