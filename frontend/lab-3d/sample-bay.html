@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>照片级写实实验工位样板 · EduEquip 智慧化学实验室</title>
+  <link rel="stylesheet" href="./style.css" />
+  <style>
+    .clean-mode .hud-top-left,
+    .clean-mode .hud-tools,
+    .clean-mode .hud-views,
+    .clean-mode .hover-tip,
+    .clean-mode .floating-layer {
+      display: none !important;
+    }
+    .bay-views {
+      flex-wrap: nowrap;
+      max-width: calc(100vw - 24px);
+      overflow-x: auto;
+    }
+    .bay-meta-chip {
+      font-size: 11px;
+      color: #4f6782;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(25, 60, 108, 0.14);
+      border-radius: 8px;
+      padding: 3px 9px;
+      backdrop-filter: blur(8px);
+      width: fit-content;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="stage" class="stage">
+    <canvas id="bayCanvas" tabindex="0" aria-label="照片级写实实验工位样板三维视图"></canvas>
+    <div id="hoverTip" class="hover-tip" hidden></div>
+
+    <!-- Top-Left Minimal Badge -->
+    <div class="hud-top-left">
+      <div class="brand-pill"><span class="brand-dot"></span><span>写实工位样板 · Cycles HDRI + GI 烘焙</span></div>
+      <div class="walk-hint">拖动环绕/环顾 · 滚轮缩放 · WASD 漫游 · 点击设备看悬浮卡 · 按 H 隐藏界面</div>
+    </div>
+
+    <!-- Top-Right Compact Toolbar -->
+    <div class="hud-tools">
+      <button id="btnZoomIn" class="tool-btn" type="button" title="拉近视角">＋</button>
+      <button id="btnZoomOut" class="tool-btn" type="button" title="拉远视角">－</button>
+      <button id="btnReset" class="tool-btn" type="button" title="复位当前机位">复位</button>
+      <button id="btnClean" class="tool-btn" type="button" title="隐藏全部界面 (H)">无界面(H)</button>
+      <button id="btnFullscreen" class="tool-btn" type="button" title="全屏查看">全屏</button>
+    </div>
+
+    <!-- Bottom-Center 5 Inspection Viewpoints -->
+    <div class="hud-views bay-views" role="group" aria-label="样板审查机位">
+      <button class="view-btn" type="button" data-view="hero" aria-pressed="true">主视角(对标真图)</button>
+      <button class="view-btn" type="button" data-view="tabletop" aria-pressed="false">台面与仪器</button>
+      <button class="view-btn" type="button" data-view="sink" aria-pressed="false">水槽与三联龙头</button>
+      <button class="view-btn" type="button" data-view="extractor" aria-pressed="false">供排风与吸气罩</button>
+      <button class="view-btn" type="button" data-view="stools" aria-pressed="false">镀铬凳与地砖</button>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="overlay-center">
+      <div class="loading-card">
+        <div class="spinner"></div>
+        <div id="loadingText">正在加载 Cycles 烘焙写实工位样板…</div>
+      </div>
+    </div>
+
+    <!-- Non-Blocking Draggable Equipment Detail Floating Card -->
+    <div id="detailModal" class="floating-layer" hidden>
+      <div id="detailCard" class="modal-card detail-card floating-card" role="dialog" aria-labelledby="detailTitle">
+        <div id="detailDragHandle" class="modal-head drag-handle" title="按住标题栏上下左右自由拖动">
+          <div class="head-title-wrap">
+            <span class="drag-grip" aria-hidden="true">⋮⋮</span>
+            <h2 id="detailTitle">设备详情</h2>
+            <span class="drag-hint-pill">可拖动</span>
+          </div>
+          <button id="detailClose" class="close-btn" type="button" data-no-drag>关闭 (Esc)</button>
+        </div>
+        <div class="detail-body">
+          <div class="detail-subrow">
+            <span id="detailBadge" class="pill-badge">阶段一写实样板</span>
+            <small id="detailInstance" style="color:#5a6f86;font-size:12px;"></small>
+          </div>
+          <div class="info-block">
+            <h4>工业结构与材质</h4>
+            <p id="detailDesc"></p>
+          </div>
+          <div class="info-block">
+            <h4>渲染与烘焙特征</h4>
+            <p id="detailTech"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/sample-bay.js"></script>
+</body>
+</html>
