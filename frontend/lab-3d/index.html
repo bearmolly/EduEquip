@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>智慧化学实验室 · 3D 可行走展厅 · 教装智选</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="stage" class="stage">
+    <canvas id="labCanvas" tabindex="0" aria-label="智慧化学实验室三维行走展厅"></canvas>
+
+    <!-- Lightweight Optional 3D Hotspots -->
+    <div id="hotspotsLayer" class="hotspots-layer"></div>
+
+    <!-- Hover Tooltip (Desktop) -->
+    <div id="hoverTip" class="hover-tip" hidden></div>
+
+    <!-- Top-Left Minimal Badge & Hint -->
+    <div class="hud-top-left">
+      <div class="brand-pill"><span class="brand-dot"></span><span>智慧化学实验室 · 3D 展厅</span></div>
+      <div class="walk-hint">WASD 行走 · 拖动环顾 · 点击地面寻路 · 直接点击设备查看</div>
+    </div>
+
+    <!-- Top-Right Compact Toolbar -->
+    <div class="hud-tools">
+      <button id="btnZoomIn" class="tool-btn" type="button" title="放大视野" aria-label="放大">＋</button>
+      <button id="btnZoomOut" class="tool-btn" type="button" title="缩小视野" aria-label="缩小">－</button>
+      <button id="btnReset" class="tool-btn" type="button" title="复位当前机位" aria-label="复位">复位</button>
+      <button id="btnHotspots" class="tool-btn" type="button" aria-pressed="true" title="隐藏热点标记" aria-label="热点开关">热点</button>
+      <button id="btnFullscreen" class="tool-btn" type="button" title="全屏浏览" aria-label="全屏">全屏</button>
+      <button id="btnFallbackPano" class="tool-btn" type="button" title="切换原全景" hidden><span class="lbl">原全景</span></button>
+    </div>
+
+    <!-- Bottom-Center 3 Quick Viewpoints -->
+    <div class="hud-views" role="group" aria-label="快捷机位">
+      <button class="view-btn" type="button" data-view="overview" aria-pressed="true">教室全景</button>
+      <button class="view-btn" type="button" data-view="student" aria-pressed="false">学生实验区</button>
+      <button class="view-btn" type="button" data-view="teacher" aria-pressed="false">教师演示区</button>
+    </div>
+
+    <!-- Mobile Virtual Joystick -->
+    <div id="joystickWrap" class="joystick-wrap" aria-label="移动摇杆">
+      <div id="joystickKnob" class="joystick-knob"></div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="overlay-center">
+      <div class="loading-card">
+        <div class="spinner"></div>
+        <div id="loadingText">正在加载三维智慧化学实验室…</div>
+      </div>
+    </div>
+
+    <!-- Fallback Overlay (standalone mode) -->
+    <div id="fallbackOverlay" class="overlay-center" hidden>
+      <div class="loading-card" style="max-width:420px">
+        <h3 style="margin-bottom:8px;">已启用兼容展示</h3>
+        <p id="fallbackReason" style="font-size:13px;color:#5a6f86;margin-bottom:14px;">当前设备不支持 WebGL 或三维资源加载失败。</p>
+        <a class="btn btn-primary" href="../index.html#tour/s0" style="text-decoration:none;display:inline-block;">前往原全景版本</a>
+      </div>
+    </div>
+
+    <!-- 1. Whiteboard Reading Mode Modal -->
+    <div id="boardModal" class="modal-backdrop" hidden>
+      <div class="modal-card board-card">
+        <div class="modal-head">
+          <div>
+            <h2 id="boardSlideTitle">希沃交互白板 · 课件阅读</h2>
+            <small style="color:#5a6f86;font-size:12px;">本地教学课件演示（离线内容，不宣称接入希沃官方服务）</small>
+          </div>
+          <button id="boardClose" class="close-btn" type="button">返回场景 (Esc)</button>
+        </div>
+        <div class="board-viewport">
+          <img id="boardSlideImg" alt="中文化学教学课件" />
+        </div>
+        <div class="board-bar">
+          <div class="btn-group">
+            <button id="boardPrev" class="btn" type="button">← 上一页</button>
+            <span id="boardSlideCounter" style="font-size:13px;font-weight:700;padding:0 6px;">1 / 3</span>
+            <button id="boardNext" class="btn" type="button">下一页 →</button>
+          </div>
+          <div class="btn-group">
+            <button id="boardZoomIn" class="btn" type="button">放大</button>
+            <button id="boardZoomOut" class="btn" type="button">缩小</button>
+            <button id="boardZoomReset" class="btn" type="button">适应屏幕</button>
+            <button id="boardInfoBtn" class="btn btn-primary" type="button">设备规格与咨询</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Instrument 3D Close-Up Viewer Modal -->
+    <div id="kitModal" class="modal-backdrop" hidden>
+      <div class="modal-card kit-card">
+        <div class="modal-head">
+          <div>
+            <h2 id="kitTitle">玻璃仪器近景查看</h2>
+            <small id="kitSubtitle" style="color:#5a6f86;font-size:12px;">玻璃仪器组</small>
+          </div>
+          <button id="kitClose" class="close-btn" type="button">返回场景 (Esc)</button>
+        </div>
+        <div class="kit-body">
+          <div class="kit-stage-wrap">
+            <canvas id="kitCanvas" aria-label="仪器独立三维近景，拖动旋转，滚轮缩放"></canvas>
+            <div id="kitLoading" class="overlay-center" hidden><div class="loading-card"><div class="spinner"></div><div>加载高精度仪器模型…</div></div></div>
+            <div class="kit-stage-tools">
+              <button id="kitZoomIn" class="btn" type="button">放大</button>
+              <button id="kitZoomOut" class="btn" type="button">缩小</button>
+              <button id="kitReset" class="btn" type="button">复位视角</button>
+            </div>
+          </div>
+          <div class="kit-info">
+            <div>
+              <div style="font-size:12px;color:#5a6f86;margin-bottom:6px;">切换单件仪器近景</div>
+              <div id="kitTabs" class="sub-tabs"></div>
+            </div>
+            <div class="info-block">
+              <h4>主要用途</h4>
+              <p id="kitUse"></p>
+            </div>
+            <div class="info-block">
+              <h4>结构细节说明</h4>
+              <p id="kitStructure"></p>
+            </div>
+            <dl id="kitMeta" class="meta-dl"></dl>
+            <button id="kitConsult" class="btn btn-primary" type="button" style="width:100%;padding:10px;">咨询整套方案</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Equipment Detail Modal -->
+    <div id="detailModal" class="modal-backdrop" hidden>
+      <div class="modal-card detail-card">
+        <div class="modal-head">
+          <h2 id="detailTitle">设备详情</h2>
+          <button id="detailClose" class="close-btn" type="button">关闭 (Esc)</button>
+        </div>
+        <div class="detail-body">
+          <span id="detailBadge" class="pill-badge"></span>
+          <small id="detailInstance" style="color:#5a6f86;font-size:12.5px;"></small>
+          <div class="info-block">
+            <h4>教学用途</h4>
+            <p id="detailDesc"></p>
+          </div>
+          <div class="info-block">
+            <h4>结构特征</h4>
+            <p id="detailStructure"></p>
+          </div>
+          <dl id="detailMeta" class="meta-dl"></dl>
+          <button id="detailConsult" class="btn btn-primary" type="button" style="width:100%;padding:10px;">咨询整套方案</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Sales Consultation Modal (Synced with prototype phone & demo rules) -->
+    <div id="salesModal" class="modal-backdrop" hidden>
+      <div class="modal-card" style="width:min(380px,92vw)">
+        <div class="modal-head">
+          <h2>联系公司销售</h2>
+          <button id="salesClose" class="close-btn" type="button">关闭</button>
+        </div>
+        <div class="detail-body" style="text-align:center">
+          <small id="salesTopic" style="color:#5a6f86;font-size:13px;"></small>
+          <div id="salesPhone" class="phone-big">400-000-0000</div>
+          <p id="salesNote" style="font-size:12.5px;color:#5a6f86;">这是演示号码，仅用于预览联系页面。</p>
+          <a id="salesDial" class="btn btn-primary" href="tel:4000000000" hidden style="text-decoration:none;">拨打公司电话</a>
+          <button id="salesCopy" class="btn" type="button">复制电话号码</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,227 @@
+{
+  "scheme": {
+    "id": "s0",
+    "title": "智慧化学实验室",
+    "tag": "实验室",
+    "desc": "将分组实验、通风与教师演示融入同一间教室。",
+    "defaultPhone": "400-000-0000",
+    "demoPhone": "400-000-0000",
+    "cmsStorageKey": "showcase.cms.web.b.1"
+  },
+  "viewpoints": [
+    {
+      "id": "overview",
+      "label": "教室全景",
+      "position": [0.38, 1.58, 4.10],
+      "target": [0.0, 1.44, -6.32],
+      "fov": 54
+    },
+    {
+      "id": "student",
+      "label": "学生实验区",
+      "position": [0.78, 1.48, 0.96],
+      "target": [2.05, 0.96, -0.08],
+      "fov": 48
+    },
+    {
+      "id": "teacher",
+      "label": "教师演示区",
+      "position": [0.0, 1.62, -3.95],
+      "target": [0.0, 1.38, 5.28],
+      "fov": 56
+    }
+  ],
+  "products": {
+    "station": {
+      "id": "station",
+      "name": "学生实验台",
+      "displayName": "学生实验台",
+      "brand": "澄学",
+      "supplier": "澄学科教",
+      "model": "CX-E6",
+      "category": "实验家具",
+      "qty": 6,
+      "unit": "组",
+      "standalone": false,
+      "published": false,
+      "showModel": false,
+      "showSupplier": false,
+      "feature": "分组操作 · 水槽一体",
+      "desc": "分组实验时，学生可以在同一张实验台上摆放器材、记录现象并清洗玻璃仪器。",
+      "structure": "浅蓝灰耐化学台面配倒角窄封边、嵌入式深色耐腐蚀水槽与高弯鹅颈水龙头、粉末喷涂钢架与调平脚，台下配备收纳柜与可收进台下的五脚实验凳。",
+      "tags": ["分组实验", "集中清洗"]
+    },
+    "arm": {
+      "id": "arm",
+      "name": "万向吸气罩",
+      "displayName": "万向吸气罩",
+      "brand": "朗风",
+      "supplier": "朗风科教",
+      "model": "LF-02",
+      "category": "通风设备",
+      "qty": 6,
+      "unit": "套",
+      "standalone": false,
+      "published": false,
+      "showModel": false,
+      "showSupplier": false,
+      "feature": "悬吊安装 · 关节可调",
+      "desc": "实验人员可调整罩口朝向，配合实验室通风系统进行局部排风。",
+      "structure": "顶部吊装供排风箱与控制面板、分段铝合金风管、带黑色防尘盖与旋钮紧固件的多自由度转轴关节，以及带厚壁卷边和风量调节阀的透明喇叭罩。",
+      "tags": ["局部排风", "可调角度"]
+    },
+    "kit": {
+      "id": "kit",
+      "name": "玻璃仪器组",
+      "displayName": "玻璃仪器组",
+      "brand": "知澈",
+      "supplier": "知澈科教",
+      "model": "ZC-15",
+      "category": "实验仪器",
+      "qty": 6,
+      "unit": "组",
+      "standalone": true,
+      "published": true,
+      "showModel": false,
+      "showSupplier": false,
+      "feature": "烧瓶、试管与试管架",
+      "desc": "配合课堂演示和小组观察，便于对照不同实验现象。图中液体颜色仅用于展示。",
+      "structure": "包含六孔木质试管架与圆底卷边试管、带导流嘴与刻度线的 250 mL/100 mL 烧杯、250 mL 锥形瓶、蓝色铸铁底座铁架台与夹具及教学演示试剂瓶。",
+      "tags": ["现象观察", "器材收纳"],
+      "subInstruments": [
+        {
+          "id": "rack",
+          "name": "六孔试管架与圆底试管",
+          "glb": "./models/closeup_rack.glb",
+          "use": "用于少量试剂的对比反应观察，便于同时对照不同液面高度与显色变化。",
+          "structure": "实木上下梁开六孔定位结构，配 6 支带卷边管口与圆底的高硼硅玻璃试管（液体颜色仅作教学展示）。"
+        },
+        {
+          "id": "beaker",
+          "name": "250 mL 刻度烧杯",
+          "glb": "./models/closeup_beaker.glb",
+          "use": "常用于配制溶液、溶解固体以及较大量试剂的常温或加热反应。",
+          "structure": "耐热薄壁玻璃杯身，顶部带加厚卷边与导流嘴，外壁印有清晰容量刻度线（50–250 mL）。"
+        },
+        {
+          "id": "flask",
+          "name": "250 mL 锥形瓶",
+          "glb": "./models/closeup_flask.glb",
+          "use": "适用于滴定实验、气体发生装置及振荡混匀反应液，防止液体溅出。",
+          "structure": "宽平底与圆锥形瓶身重心稳定，上端收窄为细瓶颈并带卷边瓶口。"
+        },
+        {
+          "id": "retort",
+          "name": "铁架台与夹具",
+          "glb": "./models/closeup_retort.glb",
+          "use": "用于固定加热或反应中的烧瓶、试管及铁圈，支撑常见中学化学实验装置。",
+          "structure": "蓝色防滑铸铁底座配垂直不锈钢立杆、旋钮十字夹、双爪试管夹与圆形铁圈。"
+        }
+      ]
+    },
+    "desk": {
+      "id": "desk",
+      "name": "教师演示台",
+      "displayName": "教师演示台",
+      "brand": "澄学",
+      "supplier": "澄学科教",
+      "model": "CX-T1",
+      "category": "实验家具",
+      "qty": 1,
+      "unit": "张",
+      "standalone": false,
+      "published": false,
+      "showModel": false,
+      "showSupplier": false,
+      "feature": "演示台面 · 分区收纳",
+      "desc": "教师在前方准备器材和演示实验步骤，台下的分区柜便于收纳教具。",
+      "structure": "宽幅耐腐蚀白色演示台面，内嵌教学触控控制屏、穿线孔与演示小水槽，两侧配置双开门分区教具柜并预留站立讲解空间。",
+      "tags": ["课堂演示", "分区收纳"]
+    },
+    "board": {
+      "id": "board",
+      "name": "互动教学屏",
+      "displayName": "希沃交互白板",
+      "displayBrand": "希沃（展厅展示配置）",
+      "brand": "明屿",
+      "supplier": "明屿科教",
+      "model": "MY-A5",
+      "category": "教学设备",
+      "qty": 1,
+      "unit": "台",
+      "standalone": true,
+      "published": true,
+      "showModel": false,
+      "showSupplier": false,
+      "independentDisplayConfig": true,
+      "coursewareNote": "本地离线中文化学教学课件演示，支持翻页与放大查看（不宣称接入希沃官方服务）。",
+      "feature": "课件展示 · 互动讲解",
+      "desc": "结合板书、反应示意图和课件，帮助学生把观察到的现象与课堂知识联系起来。",
+      "structure": "超窄金属边框大屏配防眩光显示面板、下沿通长笔槽与磁吸触控笔、前出声扬声器条、壁挂支架及两侧推拉白板。",
+      "tags": ["板书讲解", "课件展示"],
+      "slides": [
+        {
+          "title": "第一课：认识常用玻璃仪器",
+          "src": "./textures/board_slide_1.png"
+        },
+        {
+          "title": "第二课：酸碱指示剂与显色对比实验",
+          "src": "./textures/board_slide_2.png"
+        },
+        {
+          "title": "第三课：智慧化学实验室安全与设备规范",
+          "src": "./textures/board_slide_3.png"
+        }
+      ]
+    },
+    "cabinet": {
+      "id": "cabinet",
+      "name": "教学仪器柜",
+      "displayName": "教学仪器柜",
+      "brand": "澄学",
+      "supplier": "澄学科教",
+      "model": "CX-G3",
+      "category": "实验家具",
+      "qty": 4,
+      "unit": "组",
+      "standalone": false,
+      "published": false,
+      "showModel": false,
+      "showSupplier": false,
+      "feature": "玻璃上柜 · 封闭下柜",
+      "desc": "集中存放干净的教学器具。上柜便于查看和取放，下柜可分区放置备用器材。",
+      "structure": "后墙嵌入式四联教学仪器柜，上层为铝合金细框透明玻璃门陈列柜，内置多层隔板、洁净玻璃器皿、蓝色收纳盒与参考书籍，下层为双开封闭储物柜。",
+      "tags": ["教具陈列", "分类存放"]
+    }
+  },
+  "instances": {
+    "station_01": { "productId": "station", "label": "学生实验台 · 左侧第 1 组", "row": 1, "side": "left", "standPos": [-0.55, 1.56, -1.65], "lookAt": [-2.05, 0.86, -2.20], "hotspotPos": [-1.42, 1.05, -2.20] },
+    "station_02": { "productId": "station", "label": "学生实验台 · 右侧第 1 组", "row": 1, "side": "right", "standPos": [0.55, 1.56, -1.65], "lookAt": [2.05, 0.86, -2.20], "hotspotPos": [1.42, 1.05, -2.20] },
+    "station_03": { "productId": "station", "label": "学生实验台 · 左侧第 2 组", "row": 2, "side": "left", "standPos": [-0.55, 1.56, 0.45], "lookAt": [-2.05, 0.86, -0.10], "hotspotPos": [-1.42, 1.05, -0.10] },
+    "station_04": { "productId": "station", "label": "学生实验台 · 右侧第 2 组", "row": 2, "side": "right", "standPos": [0.55, 1.56, 0.45], "lookAt": [2.05, 0.86, -0.10], "hotspotPos": [1.42, 1.05, -0.10] },
+    "station_05": { "productId": "station", "label": "学生实验台 · 左侧第 3 组", "row": 3, "side": "left", "standPos": [-0.55, 1.56, 2.55], "lookAt": [-2.05, 0.86, 2.00], "hotspotPos": [-1.42, 1.05, 2.00] },
+    "station_06": { "productId": "station", "label": "学生实验台 · 右侧第 3 组", "row": 3, "side": "right", "standPos": [0.55, 1.56, 2.55], "lookAt": [2.05, 0.86, 2.00], "hotspotPos": [1.42, 1.05, 2.00] },
+
+    "arm_01": { "productId": "arm", "label": "万向吸气罩 · 左侧第 1 组", "row": 1, "side": "left", "standPos": [-0.45, 1.60, -1.25], "lookAt": [-2.18, 2.15, -2.20], "hotspotPos": [-2.22, 1.92, -2.20] },
+    "arm_02": { "productId": "arm", "label": "万向吸气罩 · 右侧第 1 组", "row": 1, "side": "right", "standPos": [0.45, 1.60, -1.25], "lookAt": [2.18, 2.15, -2.20], "hotspotPos": [2.22, 1.92, -2.20] },
+    "arm_03": { "productId": "arm", "label": "万向吸气罩 · 左侧第 2 组", "row": 2, "side": "left", "standPos": [-0.45, 1.60, 0.85], "lookAt": [-2.18, 2.15, -0.10], "hotspotPos": [-2.22, 1.92, -0.10] },
+    "arm_04": { "productId": "arm", "label": "万向吸气罩 · 右侧第 2 组", "row": 2, "side": "right", "standPos": [0.45, 1.60, 0.85], "lookAt": [2.18, 2.15, -0.10], "hotspotPos": [2.22, 1.92, -0.10] },
+    "arm_05": { "productId": "arm", "label": "万向吸气罩 · 左侧第 3 组", "row": 3, "side": "left", "standPos": [-0.45, 1.60, 2.95], "lookAt": [-2.18, 2.15, 2.00], "hotspotPos": [-2.22, 1.92, 2.00] },
+    "arm_06": { "productId": "arm", "label": "万向吸气罩 · 右侧第 3 组", "row": 3, "side": "right", "standPos": [0.45, 1.60, 2.95], "lookAt": [2.18, 2.15, 2.00], "hotspotPos": [2.22, 1.92, 2.00] },
+
+    "kit_01": { "productId": "kit", "label": "玻璃仪器组 · 左侧第 1 组", "row": 1, "side": "left", "standPos": [-2.25, 1.48, -1.18], "lookAt": [-2.34, 0.92, -2.18], "hotspotPos": [-2.34, 1.02, -2.18] },
+    "kit_02": { "productId": "kit", "label": "玻璃仪器组 · 右侧第 1 组", "row": 1, "side": "right", "standPos": [2.25, 1.48, -1.18], "lookAt": [2.34, 0.92, -2.18], "hotspotPos": [2.34, 1.02, -2.18] },
+    "kit_03": { "productId": "kit", "label": "玻璃仪器组 · 左侧第 2 组", "row": 2, "side": "left", "standPos": [-2.25, 1.48, 0.92], "lookAt": [-2.34, 0.92, -0.08], "hotspotPos": [-2.34, 1.02, -0.08] },
+    "kit_04": { "productId": "kit", "label": "玻璃仪器组 · 右侧第 2 组", "row": 2, "side": "right", "standPos": [2.25, 1.48, 0.92], "lookAt": [2.34, 0.92, -0.08], "hotspotPos": [2.34, 1.02, -0.08] },
+    "kit_05": { "productId": "kit", "label": "玻璃仪器组 · 左侧第 3 组", "row": 3, "side": "left", "standPos": [-2.25, 1.48, 3.02], "lookAt": [-2.34, 0.92, 2.02], "hotspotPos": [-2.34, 1.02, 2.02] },
+    "kit_06": { "productId": "kit", "label": "玻璃仪器组 · 右侧第 3 组", "row": 3, "side": "right", "standPos": [2.25, 1.48, 3.02], "lookAt": [2.34, 0.92, 2.02], "hotspotPos": [2.34, 1.02, 2.02] },
+
+    "desk_01": { "productId": "desk", "label": "教师演示台", "standPos": [0.0, 1.58, -3.15], "lookAt": [0.0, 0.92, -4.65], "hotspotPos": [0.0, 1.06, -4.55] },
+    "board_01": { "productId": "board", "label": "希沃交互白板", "standPos": [0.0, 1.66, -3.45], "lookAt": [0.0, 1.78, -6.32], "hotspotPos": [1.14, 1.15, -6.20] },
+
+    "cabinet_01": { "productId": "cabinet", "label": "教学仪器柜 · 第 1 组", "standPos": [-2.20, 1.56, 3.55], "lookAt": [-2.35, 1.38, 5.28], "hotspotPos": [-2.35, 1.55, 5.02] },
+    "cabinet_02": { "productId": "cabinet", "label": "教学仪器柜 · 第 2 组", "standPos": [-0.75, 1.56, 3.55], "lookAt": [-0.78, 1.38, 5.28], "hotspotPos": [-0.78, 1.55, 5.02] },
+    "cabinet_03": { "productId": "cabinet", "label": "教学仪器柜 · 第 3 组", "standPos": [0.75, 1.56, 3.55], "lookAt": [0.78, 1.38, 5.28], "hotspotPos": [0.78, 1.55, 5.02] },
+    "cabinet_04": { "productId": "cabinet", "label": "教学仪器柜 · 第 4 组", "standPos": [2.20, 1.56, 3.55], "lookAt": [2.35, 1.38, 5.28], "hotspotPos": [2.35, 1.55, 5.02] }
+  }
+}
