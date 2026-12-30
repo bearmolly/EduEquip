@@ -188,16 +188,40 @@ def generate_all():
     tile_id = ((np.arange(SF)[:, None] // 512) * 2 + (np.arange(SF)[None, :] // 512))
     tile_bias = np.choose(tile_id, [-3.0, +2.0, +1.5, -1.5]).astype(np.float32)
 
-    tr = (212 + (base_stone - 0.5) * 14 + tile_bias) * grout_mask + 158 * (1.0 - grout_mask)
-    tg = (206 + (base_stone - 0.5) * 13 + tile_bias) * grout_mask + 153 * (1.0 - grout_mask)
-    tb = (195 + (base_stone - 0.5) * 12 + tile_bias) * grout_mask + 145 * (1.0 - grout_mask)
+    # Warm sandy-beige clean newly-built lab tile matching Ref 4 (eliminates sterile cool-grey washout!)
+    tr = (206 + (base_stone - 0.5) * 14 + tile_bias) * grout_mask + 142 * (1.0 - grout_mask)
+    tg = (196 + (base_stone - 0.5) * 13 + tile_bias) * grout_mask + 135 * (1.0 - grout_mask)
+    tb = (178 + (base_stone - 0.5) * 12 + tile_bias) * grout_mask + 122 * (1.0 - grout_mask)
     floor_rgb = np.stack([tr, tg, tb], axis=-1).clip(0, 255).astype(np.uint8)
     save_png(os.path.join(OUT_DIR, "floor_tile_albedo.png"), floor_rgb)
 
-    floor_rough = (0.30 + fine_glaze * 0.11 + (base_stone - 0.5) * 0.05) * grout_mask + 0.84 * (1.0 - grout_mask)
+    floor_rough = (0.28 + fine_glaze * 0.10 + (base_stone - 0.5) * 0.05) * grout_mask + 0.86 * (1.0 - grout_mask)
     save_rough("floor_tile_rough.png", np.clip(floor_rough, 0.22, 0.90))
     floor_h = grout_mask * 0.85 + fine_glaze * 0.15
     save_png(os.path.join(OUT_DIR, "floor_tile_norm.png"), height_to_normal(floor_h, strength=2.6))
+
+    # 13. Precision Soft Contact AO Maps (for glass tabletop apparatus & floor feet — ZERO floating!)
+    SC = 256
+    cyy, cxx = np.mgrid[-1:1:complex(0, SC), -1:1:complex(0, SC)]
+    rr = np.sqrt(cxx * cxx + cyy * cyy)
+    a_round = np.clip(np.exp(-3.6 * (rr ** 2)) * (1.0 - np.clip((rr - 0.72) / 0.28, 0.0, 1.0)), 0.0, 1.0)
+    rgba_round = np.zeros((SC, SC, 4), dtype=np.uint8)
+    rgba_round[:, :, 0] = 12
+    rgba_round[:, :, 1] = 15
+    rgba_round[:, :, 2] = 20
+    rgba_round[:, :, 3] = np.clip(a_round * 255.0, 0, 255).astype(np.uint8)
+    save_png(os.path.join(OUT_DIR, "contact_ao_round.png"), rgba_round)
+
+    dx = np.maximum(np.abs(cxx) - 0.54, 0.0)
+    dy = np.maximum(np.abs(cyy) - 0.60, 0.0)
+    dr = np.sqrt(dx * dx + dy * dy)
+    a_rect = np.clip(np.exp(-24.0 * (dr ** 2)) * (1.0 - np.clip((dr - 0.26) / 0.14, 0.0, 1.0)), 0.0, 1.0)
+    rgba_rect = np.zeros((SC, SC, 4), dtype=np.uint8)
+    rgba_rect[:, :, 0] = 10
+    rgba_rect[:, :, 1] = 14
+    rgba_rect[:, :, 2] = 20
+    rgba_rect[:, :, 3] = np.clip(a_rect * 255.0, 0, 255).astype(np.uint8)
+    save_png(os.path.join(OUT_DIR, "contact_ao_rect.png"), rgba_rect)
 
     print("GENERATED_PBR_MAPS_IN=" + OUT_DIR)
 
