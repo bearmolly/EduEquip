@@ -160,17 +160,48 @@ def generate_all():
     save_rough("wood_beech_rough.png", 0.48 + (1.0 - wood_t) * 0.14)
     save_png(os.path.join(OUT_DIR, "wood_beech_norm.png"), height_to_normal(pores * 0.7 + rings * 0.3, strength=1.0))
 
-    # 11. Wire Gauze Woven Metallic Screen (256px crisp cross-weave!)
-    SW = 256
+    # 11. REAL See-Through Alpha-Cutout Woven Steel Wire Gauze (512px, matching wiki_wire_gauze.jpg!)
+    SW = 512
     u = np.linspace(0, 1, SW, endpoint=False, dtype=np.float32)[None, :]
     v = np.linspace(0, 1, SW, endpoint=False, dtype=np.float32)[:, None]
-    freq = 32.0
-    wx = np.cos(u * freq * 2.0 * math.pi) * 0.5 + 0.5
-    wy = np.cos(v * freq * 2.0 * math.pi) * 0.5 + 0.5
-    weave_h = np.maximum(wx ** 1.8, wy ** 1.8)
-    wg_rgb = np.stack([115 + weave_h * 95, 118 + weave_h * 95, 122 + weave_h * 96], axis=-1).clip(0, 255).astype(np.uint8)
-    save_png(os.path.join(OUT_DIR, "wire_gauze_albedo.png"), wg_rgb)
-    save_png(os.path.join(OUT_DIR, "wire_gauze_norm.png"), height_to_normal(weave_h, strength=3.2))
+    freq = 28.0  # ~28 woven steel wires across 125mm (~4.4mm pitch -> crisp close-up weave!)
+    # Periodic distance to nearest wire centerline in [0, 0.5]
+    du = np.abs(((u * freq) % 1.0) - 0.5)
+    dv = np.abs(((v * freq) % 1.0) - 0.5)
+    wire_half = 0.21  # Wire takes ~42% of pitch -> 58% real open see-through holes!
+    # Smooth cylindrical wire profile across each wire
+    wx = np.clip(1.0 - (du / wire_half) ** 2, 0.0, 1.0)
+    wy = np.clip(1.0 - (dv / wire_half) ** 2, 0.0, 1.0)
+    # Over-under plain weave height modulation!
+    cell_x = np.floor(u * freq).astype(np.int32)
+    cell_y = np.floor(v * freq).astype(np.int32)
+    parity = ((cell_x + cell_y) & 1).astype(np.float32)
+    hx = np.sqrt(wx) * (0.72 + 0.28 * parity)
+    hy = np.sqrt(wy) * (0.72 + 0.28 * (1.0 - parity))
+    weave_h = np.maximum(hx, hy)
+    wire_alpha = np.clip(np.maximum((wire_half + 0.03 - du) / 0.04, (wire_half + 0.03 - dv) / 0.04), 0.0, 1.0)
+    # Folded galvanized steel perimeter hem (outer 4% border solid metal edge!)
+    border_mask = ((u < 0.035) | (u > 0.965) | (v < 0.035) | (v > 0.965)).astype(np.float32)
+    wire_alpha = np.maximum(wire_alpha, border_mask)
+    weave_h = np.maximum(weave_h, border_mask * 0.65)
+    shade = 78 + weave_h * 110
+    wg_rgba = np.stack([shade, shade * 1.01, shade * 1.03, wire_alpha * 255.0], axis=-1).clip(0, 255).astype(np.uint8)
+    save_png(os.path.join(OUT_DIR, "wire_gauze_albedo.png"), wg_rgba)
+    save_png(os.path.join(OUT_DIR, "wire_gauze_norm.png"), height_to_normal(weave_h, strength=4.2))
+
+    # 11b. Natural Non-Uniform Optical Tempered Glass Edge Gradient (deep ink-emerald near bottom/seam -> vivid emerald chamfer -> crisp bright top ridge!)
+    SGE = 256
+    gy = np.linspace(0, 1, SGE, dtype=np.float32)[:, None]  # 0=bottom near rubber reveal seam, 1=top polished bevel ridge
+    gx = np.linspace(0, 1, SGE, dtype=np.float32)[None, :]
+    subtle_var = tileable_fbm(SGE, SGE, octaves=(4, 12), weights=(0.65, 0.35), seed=215)
+    # Non-uniform optical depth variation along edge (never a flat uniform painted green stripe!)
+    er = (8  + 22 * (gy ** 1.3) + (subtle_var - 0.5) * 8)
+    eg = (42 + 78 * (gy ** 1.1) + (subtle_var - 0.5) * 14)
+    eb = (36 + 66 * (gy ** 1.1) + (subtle_var - 0.5) * 12)
+    # Crisp bright internal refraction glint near upper 45-deg bevel facet (gy ~ 0.82-0.96)
+    glint = np.exp(-((gy - 0.88) / 0.08) ** 2) * 52.0
+    ge_rgb = np.stack([er + glint * 0.7, eg + glint, eb + glint * 0.95], axis=-1).clip(0, 255).astype(np.uint8)
+    save_png(os.path.join(OUT_DIR, "glass_edge_optical.png"), ge_rgb)
 
     # 12. 600x600mm Clean Ceramic Lab Floor Tile (2x2 tiles per 1024px texture -> subtle tile-to-tile glaze variation!)
     SF = 1024

@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="data:," />
-  <title>EduEquip V2 阶段 3 修订 — 高对比写实 PBR 与方案 A/B 同参对比</title>
+  <title>EduEquip V2 阶段 3 深度重建 — 实时平面反射玻璃台面与写实器材</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%; height: 100%; overflow: hidden;
       font-family: "Microsoft YaHei", "PingFang SC", -apple-system, sans-serif;
-      background: #c2cad3; color: #151e29;
+      background: #bcc4ce; color: #151e29;
       user-select: none;
     }
     #canvas-host { position: fixed; inset: 0; }
@@ -40,24 +40,25 @@
     .stat-label { font-size: 10px; color: #64748b; }
     .stat-val { font-size: 13px; font-weight: 700; color: #0f172a; font-variant-numeric: tabular-nums; }
     .stat-val.good { color: #059669; }
-    #gpu-line { font-size: 10.5px; color: #334155; margin-top: 3px; text-align: right; max-width: 390px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #gpu-line { font-size: 10.5px; color: #334155; margin-top: 3px; text-align: right; max-width: 410px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #hud-bottom {
       position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
-      display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 6px;
+      display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 5px;
       z-index: 20; max-width: calc(100vw - 24px); padding: 7px 10px;
+      overflow-x: auto;
     }
     .btn {
       border: 1px solid rgba(15, 23, 42, 0.14);
       background: rgba(255, 255, 255, 0.94);
       color: #1e293b;
-      padding: 6px 10px; border-radius: 8px;
-      font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      padding: 5px 9px; border-radius: 8px;
+      font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
       transition: all 0.15s ease;
     }
     .btn:hover { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
     .btn.active { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
     .btn.scheme.active { background: #0f766e; border-color: #0f766e; color: #ffffff; }
-    .divider { width: 1px; height: 20px; background: rgba(15, 23, 42, 0.14); margin: 0 2px; }
+    .divider { width: 1px; height: 20px; background: rgba(15, 23, 42, 0.14); margin: 0 2px; flex-shrink: 0; }
     #loading-badge {
       position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
       background: rgba(15, 23, 42, 0.92); color: #fff;
@@ -77,12 +78,12 @@
 </head>
 <body>
   <div id="canvas-host"></div>
-  <div id="loading-badge">正在加载高对比实景 HDRI 与阶段 3 PBR 实验岛台...</div>
+  <div id="loading-badge">正在加载实时平面反射玻璃台面、局部镀铬探针与阶段 3 PBR 实验岛台...</div>
 
   <div id="hud-top">
     <div class="panel title-bar">
-      <h1>EduEquip V2 · 阶段 3 修订：新建现代化学实验室高对比 PBR <span class="badge-scheme" id="scheme-badge">方案 B：轻度陈设</span></h1>
-      <p>同机位 / 同光照 / 同 HDRI 切换方案 A（纯净空台）vs 方案 B（轻度陈设）· H 键隐藏全部 UI</p>
+      <h1>EduEquip V2 · 阶段 3 深度写实重建 <span class="badge-scheme" id="scheme-badge">方案 B：轻度陈设</span></h1>
+      <p>实时平面反射 + Schlick 菲涅耳玻璃台面 · 实物级铁架台/三脚架 · 局部 CubeCamera 镀铬探针 · H 键隐藏 UI</p>
     </div>
     <div class="panel">
       <div class="stats-grid">
@@ -97,17 +98,20 @@
   </div>
 
   <div class="panel" id="hud-bottom">
-    <button class="btn scheme" id="btn-scheme-a">方案 A：纯净空台</button>
-    <button class="btn scheme active" id="btn-scheme-b">方案 B：轻度陈设</button>
-    <button class="btn scheme" id="btn-stage2">阶段 2 对比</button>
+    <button class="btn scheme" id="btn-scheme-a">方案 A 空台</button>
+    <button class="btn scheme active" id="btn-scheme-b">方案 B 轻度陈设</button>
     <span class="divider"></span>
-    <button class="btn active" data-cam="full">整组岛台</button>
-    <button class="btn" data-cam="glass_contact">玻璃与接触影</button>
-    <button class="btn" data-cam="chrome_ground">镀铬凳与地砖</button>
-    <button class="btn" data-cam="fumex_hood">吸气臂与罩</button>
-    <button class="btn" data-cam="vent">风箱与铭牌</button>
+    <button class="btn active" data-cam="standing">站立全貌</button>
+    <button class="btn" data-cam="empty_glass">空台玻璃</button>
+    <button class="btn" data-cam="edge_bumper">绿边与缝隙</button>
+    <button class="btn" data-cam="low_fresnel">低角菲涅耳</button>
+    <button class="btn" data-cam="props_refl">器材倒影</button>
+    <button class="btn" data-cam="retort_macro">铁架台特写</button>
+    <button class="btn" data-cam="tripod_macro">三脚架特写</button>
+    <button class="btn" data-cam="chrome_ground">镀铬凳底盘</button>
+    <button class="btn" data-cam="fumex_hood">吸气臂罩</button>
     <span class="divider"></span>
-    <button class="btn" id="btn-clean">隐藏界面 (H)</button>
+    <button class="btn" id="btn-clean">隐藏 UI (H)</button>
   </div>
 
   <script type="module" src="./src/stage03-preview.js"></script>

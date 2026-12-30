@@ -167,105 +167,116 @@ def make_pbr_mat(
 
 def build_stage03_pbr_materials():
     """
-    Revision 2 High-Contrast Physical PBR Library (Calibrated Directly to Ref 4 & Ref 2):
-      - Realistic physical white albedos (~0.74–0.86, NEVER flat blown-out 1.0!) so molded curves show rich shading.
-      - Cool cyan-grey backing + vivid deep emerald-teal 12mm tempered glass edge + crisp LED reflections.
-      - High-contrast mirror chrome (0.04–0.07) + brushed aluminum + machined stainless + textured cast iron.
+    Revision 3 Deep Photorealistic PBR Library (Calibrated Directly to Ref 4 400% Crops & Real Product Photos):
+      - Anti-whiteout physical albedos: medium-dark cool industrial steel legs/doors (~0.28–0.32),
+        deep occluded under-table steel (~0.11), calm slate-lavender cubbies/stools (~0.24–0.26).
+      - Multi-layer 12mm tempered glass: cool cyan-grey substrate + non-uniform optical green bevel edge
+        (`glass_edge_optical.png`) + recessed 1.8mm dark reveal gap + clean planar reflective top slab.
+      - Photo-accurate Scheme B equipment: royal-blue sand-coat cast-iron retort stand w/ black iron ring
+        & dark cast bosshead + slender black steel tripod w/ alpha-cutout see-through woven wire gauze.
     """
     return {
-        # 1. 12mm Tempered Glass Tabletop (Cool Cyan-Grey Core + Vivid Deep Emerald-Teal Bevel Edge + Dark Charcoal Trim!)
+        # 1. 12mm Multi-Layer Tempered Glass Tabletop (Ref 4 400% Crop Calibrated!)
         "glass_top": make_pbr_mat(
-            "M_Glass_Top", base_color=(0.78, 0.92, 0.90, 1.0),
-            metallic=0.0, roughness=0.018, ior=1.52, coat=1.0, coat_rough=0.015,
-            transmission=0.68, alpha=1.0
+            "M_Glass_Top", base_color=(0.76, 0.90, 0.89, 1.0),
+            metallic=0.0, roughness=0.015, ior=1.52, coat=1.0, coat_rough=0.012,
+            transmission=0.72, alpha=1.0
         ),
         "glass_edge": make_pbr_mat(
-            "M_Glass_Edge", base_color=(0.045, 0.29, 0.24, 1.0),  # Unmistakable deep emerald-teal tempered glass edge (Ref 4!)
-            metallic=0.0, roughness=0.055, ior=1.52, coat=1.0, coat_rough=0.025,
-            transmission=0.18
+            "M_Glass_Edge", albedo_tex="glass_edge_optical.png",
+            metallic=0.0, roughness=0.045, ior=1.52, coat=1.0, coat_rough=0.018,
+            transmission=0.14, uv_scale=(1.0, 1.0)
+        ),
+        "glass_reveal": make_pbr_mat(
+            "M_Glass_RevealGap", base_color=(0.012, 0.015, 0.018, 1.0),
+            metallic=0.0, roughness=0.92
         ),
         "table_core": make_pbr_mat(
-            "M_Table_Core", base_color=(0.40, 0.56, 0.57, 1.0),   # Cool cyan-grey back-painted laminate (Ref 4!)
-            rough_tex="powder_coat_rough.png", norm_tex="powder_coat_norm.png", norm_strength=0.14, uv_scale=(4.0, 4.0)
+            "M_Table_Core", base_color=(0.18, 0.32, 0.34, 1.0),   # Calm Ref-4 cool cyan-grey substrate (zero washout!)
+            rough_tex="powder_coat_rough.png", norm_tex="powder_coat_norm.png", norm_strength=0.16, uv_scale=(4.0, 4.0)
+        ),
+        "table_underside": make_pbr_mat(
+            "M_Table_Underside_Dark", base_color=(0.028, 0.032, 0.038, 1.0),  # Deep occluded matte underside steel (ZERO whiteout!)
+            metallic=0.0, roughness=0.78
         ),
         "rubber_trim": make_pbr_mat(
-            "M_Rubber_Trim", base_color=(0.055, 0.062, 0.072, 1.0),  # Deep charcoal matte bumper trim (Ref 4!)
-            rough_tex="rubber_nylon_rough.png", norm_tex="rubber_nylon_norm.png", norm_strength=0.52, uv_scale=(14.0, 14.0)
+            "M_Rubber_Trim", base_color=(0.016, 0.019, 0.024, 1.0),  # Deep matte charcoal bumper trim (Ref 4!)
+            rough_tex="rubber_nylon_rough.png", norm_tex="rubber_nylon_norm.png", norm_strength=0.56, uv_scale=(14.0, 14.0)
         ),
 
-        # 2. Four Physical Metal Tiers (Mirror Chrome / Brushed Anodized Aluminum / Stainless / Cast Iron & Steel)
+        # 2. Four Physical Metal Tiers (Mirror Chrome / Brushed Aluminum / Medium Steel Frame / Stainless)
         "chrome": make_pbr_mat(
-            "M_Chrome_Mirror", base_color=(0.94, 0.95, 0.97, 1.0),
-            metallic=1.0, roughness=0.055, rough_tex="chrome_micro_rough.png", uv_scale=(3.0, 3.0)
+            "M_Chrome_Mirror", base_color=(0.80, 0.82, 0.86, 1.0),
+            metallic=1.0, roughness=0.032, rough_tex="chrome_micro_rough.png", uv_scale=(3.0, 3.0)
         ),
         "arm_alum": make_pbr_mat(
-            "M_Arm_Aluminum", base_color=(0.76, 0.79, 0.82, 1.0),
-            metallic=0.95, rough_tex="alum_brushed_rough.png", norm_tex="alum_brushed_norm.png",
-            norm_strength=0.30, uv_scale=(6.0, 3.0)
+            "M_Arm_Aluminum", base_color=(0.58, 0.61, 0.64, 1.0),
+            metallic=0.90, rough_tex="alum_brushed_rough.png", norm_tex="alum_brushed_norm.png",
+            norm_strength=0.34, uv_scale=(6.0, 3.0)
         ),
         "steel_frame": make_pbr_mat(
-            "M_Steel_Profile", base_color=(0.64, 0.67, 0.70, 1.0),  # Distinct light-grey extruded frame vs dark rubber trim
-            metallic=0.86, rough_tex="alum_brushed_rough.png", norm_tex="alum_brushed_norm.png",
-            norm_strength=0.26, uv_scale=(4.0, 2.5)
+            "M_Steel_Profile", base_color=(0.17, 0.185, 0.205, 1.0),  # Exact Ref-4 medium-dark extruded aluminum frame!
+            metallic=0.58, rough_tex="alum_brushed_rough.png", norm_tex="alum_brushed_norm.png",
+            norm_strength=0.30, uv_scale=(4.0, 2.5)
         ),
         "hardware_metal": make_pbr_mat(
-            "M_Hardware_Metal", base_color=(0.76, 0.78, 0.80, 1.0),
-            metallic=0.98, rough_tex="stainless_rough.png", norm_tex="stainless_norm.png",
-            norm_strength=0.22, uv_scale=(10.0, 10.0)
+            "M_Hardware_Metal", base_color=(0.64, 0.67, 0.70, 1.0),
+            metallic=0.94, rough_tex="stainless_rough.png", norm_tex="stainless_norm.png",
+            norm_strength=0.24, uv_scale=(10.0, 10.0)
         ),
         "stool_steel": make_pbr_mat(
-            "M_Stool_Steel", base_color=(0.09, 0.10, 0.12, 1.0),
-            metallic=0.76, rough_tex="powder_coat_rough.png", norm_tex="powder_coat_norm.png",
-            norm_strength=0.30, coat=0.28, uv_scale=(8.0, 8.0)
+            "M_Stool_Steel", base_color=(0.025, 0.028, 0.035, 1.0),
+            metallic=0.62, rough_tex="powder_coat_rough.png", norm_tex="powder_coat_norm.png",
+            norm_strength=0.32, coat=0.18, uv_scale=(8.0, 8.0)
         ),
 
-        # 3. Five Physically Calibrated Differentiated Whites (albedo 0.74–0.86 -> rich sculptural shading, ZERO blown-out white!)
+        # 3. Five Physically Calibrated Differentiated Whites (albedo 0.60–0.76 -> rich sculptural shading, ZERO whiteout!)
         "arm_white": make_pbr_mat(
-            "M_Arm_Joint_White_PP", base_color=(0.77, 0.762, 0.742, 1.0),  # Warm satin molded PP with clear sculptural shading!
+            "M_Arm_Joint_White_PP", base_color=(0.62, 0.615, 0.600, 1.0),
             rough_tex="plastic_pp_rough.png", norm_tex="plastic_pp_norm.png",
-            norm_strength=0.30, coat=0.24, coat_rough=0.18, uv_scale=(12.0, 12.0)
+            norm_strength=0.36, coat=0.18, coat_rough=0.22, uv_scale=(12.0, 12.0)
         ),
         "arm_seam_ao": make_pbr_mat(
-            "M_Arm_PartingSeam", base_color=(0.24, 0.26, 0.29, 1.0),       # Subtle dark parting-line / sleeve recess shadow ring!
-            roughness=0.68
+            "M_Arm_PartingSeam", base_color=(0.12, 0.14, 0.17, 1.0),
+            roughness=0.72
         ),
         "hood_collar_white": make_pbr_mat(
-            "M_Hood_Collar_White_Ribbed", base_color=(0.74, 0.765, 0.795, 1.0),  # Cooler technical ribbed ABS collar
+            "M_Hood_Collar_White_Ribbed", base_color=(0.60, 0.625, 0.655, 1.0),
             rough_tex="plastic_pp_rough.png", norm_tex="plastic_pp_norm.png",
-            norm_strength=0.26, coat=0.18, coat_rough=0.22, uv_scale=(14.0, 14.0)
+            norm_strength=0.28, coat=0.14, coat_rough=0.24, uv_scale=(14.0, 14.0)
         ),
         "vent_white": make_pbr_mat(
-            "M_Vent_Housing_PowderWhite", base_color=(0.80, 0.81, 0.82, 1.0),    # Satin industrial powder-coated steel
-            metallic=0.06, rough_tex="powder_coat_rough.png", norm_tex="powder_coat_norm.png",
-            norm_strength=0.28, coat=0.38, coat_rough=0.14, uv_scale=(3.5, 3.5)
+            "M_Vent_Housing_PowderWhite", base_color=(0.66, 0.67, 0.68, 1.0),
+            metallic=0.05, rough_tex="powder_coat_rough.png", norm_tex="powder_coat_norm.png",
+            norm_strength=0.30, coat=0.28, coat_rough=0.18, uv_scale=(3.5, 3.5)
         ),
         "faucet_white": make_pbr_mat(
-            "M_Faucet_EpoxyWhite", base_color=(0.86, 0.87, 0.885, 1.0),          # High-gloss epoxy coated brass faucet
-            metallic=0.05, roughness=0.10, coat=0.95, coat_rough=0.03
+            "M_Faucet_EpoxyWhite", base_color=(0.76, 0.77, 0.785, 1.0),
+            metallic=0.04, roughness=0.10, coat=0.90, coat_rough=0.035
         ),
         "vent_plate": make_pbr_mat(
-            "M_Socket_ABS_White", base_color=(0.78, 0.78, 0.765, 1.0),           # Matte electrical ABS faceplates
+            "M_Socket_ABS_White", base_color=(0.64, 0.64, 0.625, 1.0),
             rough_tex="plastic_pp_rough.png", norm_tex="plastic_pp_norm.png",
-            norm_strength=0.20, uv_scale=(16.0, 16.0)
+            norm_strength=0.22, uv_scale=(16.0, 16.0)
         ),
 
         # 4. Crystal-Clear Polycarbonate Dome Hood (Ref 2!)
         "hood_clear": make_pbr_mat(
             "M_Hood_Clear_PC", base_color=(0.985, 0.992, 1.0, 1.0),
-            metallic=0.0, roughness=0.036, ior=1.58, coat=1.0, coat_rough=0.018,
+            metallic=0.0, roughness=0.034, ior=1.58, coat=1.0, coat_rough=0.016,
             transmission=0.95, alpha=1.0
         ),
 
         # 5. FUMEX Accent Inlays, Knurled Nylon Knobs & Spec Nameplate
         "arm_inlay": make_pbr_mat(
-            "M_Arm_InlayGrey", base_color=(0.44, 0.47, 0.51, 1.0),
+            "M_Arm_InlayGrey", base_color=(0.38, 0.41, 0.45, 1.0),
             rough_tex="plastic_pp_rough.png", norm_tex="plastic_pp_norm.png",
-            norm_strength=0.28, uv_scale=(12.0, 12.0)
+            norm_strength=0.30, uv_scale=(12.0, 12.0)
         ),
         "arm_knob": make_pbr_mat(
-            "M_Arm_KnobDark", base_color=(0.055, 0.068, 0.095, 1.0),
+            "M_Arm_KnobDark", base_color=(0.042, 0.052, 0.072, 1.0),
             rough_tex="rubber_nylon_rough.png", norm_tex="rubber_nylon_norm.png",
-            norm_strength=0.50, uv_scale=(18.0, 18.0)
+            norm_strength=0.52, uv_scale=(18.0, 18.0)
         ),
         "arm_label": make_pbr_mat(
             "M_Arm_FumexLabel", albedo_tex="decal_fumex_label.png",
@@ -274,75 +285,81 @@ def build_stage03_pbr_materials():
 
         # 6. Sink Epoxy Composite, Cabinet Door & Faucet Controls
         "sink_epoxy": make_pbr_mat(
-            "M_Sink_Epoxy_Composite", base_color=(0.022, 0.025, 0.030, 1.0),
+            "M_Sink_Epoxy_Composite", base_color=(0.007, 0.008, 0.011, 1.0),  # True Ref-4 deep jet-black epoxy sink!
             rough_tex="epoxy_sink_rough.png", norm_tex="epoxy_sink_norm.png",
-            norm_strength=0.40, coat=0.20, coat_rough=0.28, uv_scale=(6.0, 6.0)
+            norm_strength=0.42, coat=0.08, coat_rough=0.36, uv_scale=(6.0, 6.0)
         ),
         "sink_door": make_pbr_mat(
-            "M_Sink_Door", base_color=(0.50, 0.52, 0.55, 1.0),
-            metallic=0.12, rough_tex="powder_coat_rough.png", norm_tex="powder_coat_norm.png",
-            norm_strength=0.26, coat=0.24, coat_rough=0.20, uv_scale=(4.0, 4.0)
+            "M_Sink_Door", base_color=(0.20, 0.215, 0.235, 1.0),  # Exact Ref-4 medium-grey powder-coated cabinet door!
+            metallic=0.08, rough_tex="powder_coat_rough.png", norm_tex="powder_coat_norm.png",
+            norm_strength=0.28, coat=0.16, coat_rough=0.26, uv_scale=(4.0, 4.0)
         ),
         "faucet_knob": make_pbr_mat(
-            "M_Faucet_Knob", base_color=(0.44, 0.47, 0.50, 1.0),
+            "M_Faucet_Knob", base_color=(0.30, 0.33, 0.36, 1.0),
             rough_tex="rubber_nylon_rough.png", norm_tex="rubber_nylon_norm.png",
-            norm_strength=0.35, uv_scale=(16.0, 16.0)
+            norm_strength=0.36, uv_scale=(16.0, 16.0)
         ),
         "faucet_blue": make_pbr_mat(
-            "M_Faucet_IndexBlue", base_color=(0.07, 0.36, 0.84, 1.0), roughness=0.22, coat=0.65
+            "M_Faucet_IndexBlue", base_color=(0.04, 0.28, 0.76, 1.0), roughness=0.22, coat=0.65
         ),
         "faucet_green": make_pbr_mat(
-            "M_Faucet_IndexGreen", base_color=(0.08, 0.58, 0.30, 1.0), roughness=0.22, coat=0.65
+            "M_Faucet_IndexGreen", base_color=(0.05, 0.48, 0.24, 1.0), roughness=0.22, coat=0.65
         ),
 
         # 7. Cubby, Pebble Leather Stool Cushion & Vent Fascia / Emissive LCD
         "cubby_lav": make_pbr_mat(
-            "M_Cubby_Lavender", base_color=(0.44, 0.42, 0.60, 1.0),
-            rough_tex="powder_coat_rough.png", norm_tex="powder_coat_norm.png",
-            norm_strength=0.26, uv_scale=(5.0, 5.0)
+            "M_Cubby_Lavender", base_color=(0.14, 0.135, 0.225, 1.0),  # Deep calm shaded matte slate-lavender (anti-whiteout!)
+            roughness=0.72, norm_tex="powder_coat_norm.png",
+            norm_strength=0.24, uv_scale=(5.0, 5.0)
         ),
         "stool_seat": make_pbr_mat(
-            "M_Stool_Seat", base_color=(0.42, 0.40, 0.54, 1.0),
+            "M_Stool_Seat", base_color=(0.19, 0.18, 0.275, 1.0),       # Calm Ref-4 pebble leather lavender-grey!
             rough_tex="leather_seat_rough.png", norm_tex="leather_seat_norm.png",
-            norm_strength=0.46, coat=0.14, coat_rough=0.28, uv_scale=(10.0, 10.0)
+            norm_strength=0.48, coat=0.10, coat_rough=0.32, uv_scale=(10.0, 10.0)
         ),
         "vent_charcoal": make_pbr_mat(
-            "M_Vent_Charcoal", base_color=(0.042, 0.052, 0.072, 1.0),
-            metallic=0.14, rough_tex="powder_coat_rough.png", norm_tex="powder_coat_norm.png",
-            norm_strength=0.30, uv_scale=(6.0, 6.0)
+            "M_Vent_Charcoal", base_color=(0.022, 0.028, 0.040, 1.0),
+            metallic=0.12, rough_tex="powder_coat_rough.png", norm_tex="powder_coat_norm.png",
+            norm_strength=0.32, uv_scale=(6.0, 6.0)
         ),
         "vent_screen": make_pbr_mat(
             "M_Vent_DisplayLCD", albedo_tex="decal_vent_display.png",
             roughness=0.12, coat=0.75, coat_rough=0.04,
-            emit_tex="decal_vent_display.png", emit_strength=1.25, uv_scale=(1.0, 1.0)
+            emit_tex="decal_vent_display.png", emit_strength=1.20, uv_scale=(1.0, 1.0)
         ),
         "vent_led": make_pbr_mat(
-            "M_Vent_LED", base_color=(0.12, 0.96, 0.44, 1.0), roughness=0.18, emit_strength=3.0
+            "M_Vent_LED", base_color=(0.12, 0.96, 0.44, 1.0), roughness=0.18, emit_strength=2.8
         ),
         "vent_red": make_pbr_mat(
-            "M_Vent_SwitchRed", base_color=(0.74, 0.10, 0.10, 1.0), roughness=0.28, coat=0.42
+            "M_Vent_SwitchRed", base_color=(0.68, 0.07, 0.07, 1.0), roughness=0.28, coat=0.42
         ),
 
-        # 8. Scheme B Minimal Equipment (Blue Sand-Coat Cast-Iron Retort Stand + Black Matte Tripod & Woven Gauze!)
+        # 8. Scheme B Minimal Equipment (Photo-Accurate Royal-Blue Cast-Iron Retort + Slender Black Tripod & Open-Mesh Gauze!)
         "retort_blue": make_pbr_mat(
-            "M_Retort_Blue", base_color=(0.075, 0.24, 0.64, 1.0),
-            metallic=0.20, rough_tex="cast_iron_rough.png", norm_tex="cast_iron_norm.png",
-            norm_strength=0.55, coat=0.38, coat_rough=0.22, uv_scale=(9.0, 9.0)
+            "M_Retort_Blue", base_color=(0.008, 0.036, 0.28, 1.0),   # Exact Ref-4 deep royal cobalt-blue hammered cast iron!
+            metallic=0.14, rough_tex="cast_iron_rough.png", norm_tex="cast_iron_norm.png",
+            norm_strength=0.72, coat=0.14, coat_rough=0.30, uv_scale=(10.0, 10.0)
+        ),
+        "retort_bosshead": make_pbr_mat(
+            "M_Retort_Bosshead", base_color=(0.055, 0.062, 0.072, 1.0), # Dark oxidized cast zinc-alloy clamp block!
+            metallic=0.72, rough_tex="cast_iron_rough.png", norm_tex="cast_iron_norm.png",
+            norm_strength=0.48, uv_scale=(14.0, 14.0)
         ),
         "tripod_black": make_pbr_mat(
-            "M_Tripod_Black", base_color=(0.045, 0.050, 0.056, 1.0),
-            metallic=0.62, rough_tex="cast_iron_rough.png", norm_tex="cast_iron_norm.png",
-            norm_strength=0.45, uv_scale=(12.0, 12.0)
+            "M_Tripod_Black", base_color=(0.012, 0.014, 0.018, 1.0), # True deep charcoal-black powder-coated steel wire rod!
+            metallic=0.42, rough_tex="cast_iron_rough.png", norm_tex="cast_iron_norm.png",
+            norm_strength=0.44, coat=0.10, coat_rough=0.38, uv_scale=(14.0, 14.0)
         ),
         "ceramic_white": make_pbr_mat(
-            "M_Ceramic_White", base_color=(0.86, 0.85, 0.82, 1.0),
+            "M_Ceramic_White", base_color=(0.68, 0.67, 0.63, 1.0),   # Natural matte fibrous off-white ceramic pad!
             rough_tex="rubber_nylon_rough.png", norm_tex="rubber_nylon_norm.png",
-            norm_strength=0.32, uv_scale=(14.0, 14.0)
+            norm_strength=0.44, uv_scale=(16.0, 16.0)
         ),
         "wire_gauze": make_pbr_mat(
             "M_Wire_Gauze", albedo_tex="wire_gauze_albedo.png",
-            metallic=0.84, roughness=0.36, norm_tex="wire_gauze_norm.png",
-            norm_strength=0.78, uv_scale=(4.0, 4.0)
+            metallic=0.68, roughness=0.40, norm_tex="wire_gauze_norm.png",
+            norm_strength=0.88, uv_scale=(1.0, 1.0),
+            use_alpha_blend=False, alpha_from_albedo=True
         ),
 
         # 9. Preserved Optional Apparatus Materials (Exported ONLY to stage03_optional_apparatus.glb, hidden in A/B!)
@@ -388,67 +405,452 @@ def build_stage03_pbr_materials():
 
 
 # =============================================================================
-# 2. MINIMAL SCHEME B EQUIPMENT BUILDER (ONLY 1 Retort Stand + 1 Tripod on Left Table!)
+# 2. MULTI-LAYER 12mm GLASS TABLETOP + ANTI-WHITEOUT UNDERSIDE UPGRADE
 # =============================================================================
+def _build_layered_glass_tabletop(troot, name, M, col):
+    """
+    Rebuilds the student table tabletop into a physically accurate 3-layer industrial assembly (Ref 4):
+      1. Lower cool cyan-grey substrate board (`M_Table_Core` on top, `M_Table_Underside_Dark` underneath).
+      2. Dark charcoal matte PVC/rubber perimeter bumper + corner guard caps + REAL physical 1.8 mm
+         recessed shadow reveal gap (`M_Glass_RevealGap`) tucked directly beneath the glass perimeter.
+      3. 12 mm tempered glass edge frame (`M_Glass_Edge` with custom vertical UV 0->1 mapping `glass_edge_optical.png`
+         so bottom seam is deep ink-emerald -> chamfered mid green -> bright polished top highlight ridge!)
+         plus a dedicated clean planar top surface (`{name}_GlassPlanar` at Z = 0.780 m, `M_Glass_Top`)
+         for Three.js real-time dynamic Planar Reflection + Schlick Fresnel!
+    """
+    W = s2.CONFIRMED_FROM_PHOTO["table_w"]     # 1.240 m
+    D = s2.CONFIRMED_FROM_PHOTO["table_d"]     # 0.620 m
+    H = s2.CONFIRMED_FROM_PHOTO["table_h"]     # 0.780 m
+    gt = s2.CONFIRMED_FROM_PHOTO["glass_thick"]  # 0.012 m
+
+    # Remove old Stage 2 simple tabletop & bumper meshes for this station (preserving legs/cubby/aprons)
+    remove_prefixes = (f"{name}_GlassTop", f"{name}_CoreBoard", f"{name}_Trim", f"{name}_CornerCap_")
+    for ch in list(troot.children):
+        if ch.name.startswith(remove_prefixes):
+            bpy.data.objects.remove(ch, do_unlink=True)
+
+    # Layer 1: Substrate Core Board (top = cool cyan-grey laminate, bottom/sides = dark occluded underside)
+    bm_core = bmesh.new()
+    bmesh.ops.create_cube(bm_core, size=1.0)
+    bmesh.ops.scale(bm_core, vec=(W - 0.024, D - 0.024, 0.020), verts=bm_core.verts)
+    for f in bm_core.faces:
+        f.material_index = 0 if f.normal.z > 0.5 else 1
+    s2._finish_mesh(bm_core, f"{name}_CoreBoard", [M["table_core"], M["table_underside"]], col, troot,
+                    loc=(0, 0, H - gt - 0.0105), smooth=False, bevel_w=0.0)
+
+    # Layer 2: Dark Charcoal Rubber Bumper Apron + Rounded Corner Guards + Real 1.8mm Recessed Reveal Gap!
+    trim_h = 0.024
+    trim_t = 0.0135
+    # Bumper top sits at Z = H - gt - 0.0018 (= 0.7662 m), creating a physical 1.8 mm recessed reveal channel
+    # right underneath the overhanging 12 mm tempered glass edge (Z = 0.7680..0.7800 m)!
+    tz = (H - gt - 0.0018) - trim_h * 0.5
+    s2.add_box(f"{name}_TrimF", (W - 0.020, trim_t, trim_h), M["rubber_trim"], col, troot,
+               loc=(0, -D / 2 + trim_t / 2, tz), bevel_w=0.0032, bevel_segs=2)
+    s2.add_box(f"{name}_TrimB", (W - 0.020, trim_t, trim_h), M["rubber_trim"], col, troot,
+               loc=(0,  D / 2 - trim_t / 2, tz), bevel_w=0.0032, bevel_segs=2)
+    s2.add_box(f"{name}_TrimL", (trim_t, D - 0.020, trim_h), M["rubber_trim"], col, troot,
+               loc=(-W / 2 + trim_t / 2, 0, tz), bevel_w=0.0032, bevel_segs=2)
+    s2.add_box(f"{name}_TrimR", (trim_t, D - 0.020, trim_h), M["rubber_trim"], col, troot,
+               loc=( W / 2 - trim_t / 2, 0, tz), bevel_w=0.0032, bevel_segs=2)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            s2.add_box(f"{name}_CornerCap_{sx}_{sy}", (0.023, 0.023, trim_h + 0.002), M["rubber_trim"], col, troot,
+                       loc=(sx * (W / 2 - 0.0115), sy * (D / 2 - 0.0115), tz + 0.0005), bevel_w=0.0042, bevel_segs=2)
+
+    # Recessed dark assembly reveal strip inside the 1.8 mm gap between glass bottom & rubber bumper
+    s2.add_box(f"{name}_RevealGap", (W - 0.015, D - 0.015, 0.0024), M["glass_reveal"], col, troot,
+               loc=(0, 0, H - gt - 0.0009), bevel_w=0.0)
+
+    # Layer 3a: 12 mm Tempered Glass Optical Bevel Rim (custom vertical UVs V=0 bottom -> V=1 top chamfer ridge!)
+    gw = W - 0.009
+    gd = D - 0.009
+    hw, hd = gw * 0.5, gd * 0.5
+    cham = 0.0022   # 2.2 mm crisp 45-degree polished top & bottom glass chamfers
+    rc = 0.0075     # 7.5 mm rounded safety glass corners
+    # Generate rounded rectangle perimeter points (CCW)
+    perim = []
+    arc_segs = 5
+    corners = [
+        ( hw - rc, -hd + rc, -math.pi * 0.5, 0.0),
+        ( hw - rc,  hd - rc,  0.0,           math.pi * 0.5),
+        (-hw + rc,  hd - rc,  math.pi * 0.5, math.pi),
+        (-hw + rc, -hd + rc,  math.pi,       math.pi * 1.5),
+    ]
+    for cx, cy, a0, a1 in corners:
+        for k in range(arc_segs + 1):
+            a = a0 + (a1 - a0) * (k / float(arc_segs))
+            perim.append((cx + rc * math.cos(a), cy + rc * math.sin(a)))
+
+    # Vertical cross-section levels (inset, z_local, v_coord) from bottom seam (0.0) to top flat chamfer (1.0)
+    # Terminates cleanly edge-to-edge with GlassPlanar at (cham, H) so ZERO coplanar overlap/sawtooth occurs!
+    z0 = H - gt
+    levels = [
+        (cham,  z0 + 0.0000, 0.00),  # Bottom chamfer inner edge (deep dark ink-emerald)
+        (0.0,   z0 + cham,   0.18),  # Bottom vertical wall start
+        (0.0,   H  - cham,   0.76),  # Top vertical wall end
+        (cham,  H,           1.00),  # Top polished 45-deg bevel ridge meeting GlassPlanar cleanly!
+    ]
+
+    bm_rim = bmesh.new()
+    uv_rim = bm_rim.loops.layers.uv.verify()
+    n_p = len(perim)
+    # Compute cumulative arc length for clean horizontal U tiling
+    u_vals = [0.0]
+    for i in range(n_p):
+        x0, y0 = perim[i]
+        x1, y1 = perim[(i + 1) % n_p]
+        u_vals.append(u_vals[-1] + math.hypot(x1 - x0, y1 - y0))
+    total_len = u_vals[-1]
+
+    rings = []
+    for inset, z_lvl, v_uv in levels:
+        ring = []
+        for (px, py) in perim:
+            # Inset radially toward center along local corner normal
+            sx = 1.0 if px >= 0 else -1.0
+            sy = 1.0 if py >= 0 else -1.0
+            ix = px - sx * inset if abs(px) > hw - rc - 1e-4 else px
+            iy = py - sy * inset if abs(py) > hd - rc - 1e-4 else py
+            # Smooth radial inset on corner arcs
+            if abs(px) > hw - rc - 1e-4 and abs(py) > hd - rc - 1e-4:
+                ccx = sx * (hw - rc)
+                ccy = sy * (hd - rc)
+                dx, dy = px - ccx, py - ccy
+                dl = math.hypot(dx, dy) + 1e-8
+                ix = ccx + dx * max(0.001, (dl - inset)) / dl
+                iy = ccy + dy * max(0.001, (dl - inset)) / dl
+            ring.append(bm_rim.verts.new((ix, iy, z_lvl)))
+        rings.append((ring, v_uv))
+
+    for li in range(len(rings) - 1):
+        rA, vA = rings[li]
+        rB, vB = rings[li + 1]
+        for i in range(n_p):
+            inext = (i + 1) % n_p
+            u0 = (u_vals[i] / total_len) * 6.0
+            u1 = (u_vals[i + 1] / total_len) * 6.0
+            f = bm_rim.faces.new((rA[i], rA[inext], rB[inext], rB[i]))
+            for loop, uv in zip(f.loops, ((u0, vA), (u1, vA), (u1, vB), (u0, vB))):
+                loop[uv_rim].uv = uv
+
+    bmesh.ops.recalc_face_normals(bm_rim, faces=bm_rim.faces)
+    me_rim = bpy.data.meshes.new(f"{name}_GlassEdgeRim")
+    bm_rim.to_mesh(me_rim); bm_rim.free()
+    me_rim.polygons.foreach_set("use_smooth", [True] * len(me_rim.polygons))
+    me_rim.materials.append(M["glass_edge"])
+    me_rim.update()
+    obj_rim = bpy.data.objects.new(f"{name}_GlassEdgeRim", me_rim)
+    obj_rim.parent = troot
+    col.objects.link(obj_rim)
+
+    # Layer 3b: Dedicated Clean Planar Reflective Top Surface (`Z = 0.7800 m`, `M_Glass_Top`)
+    # Exported cleanly as its own mesh node so Three.js binds Real-Time Planar Reflection + Schlick Fresnel directly!
+    bm_top = bmesh.new()
+    uv_top = bm_top.loops.layers.uv.verify()
+    top_verts = []
+    for (px, py) in perim:
+        sx = 1.0 if px >= 0 else -1.0
+        sy = 1.0 if py >= 0 else -1.0
+        ix = px - sx * cham if abs(px) > hw - rc - 1e-4 else px
+        iy = py - sy * cham if abs(py) > hd - rc - 1e-4 else py
+        if abs(px) > hw - rc - 1e-4 and abs(py) > hd - rc - 1e-4:
+            ccx, ccy = sx * (hw - rc), sy * (hd - rc)
+            dx, dy = px - ccx, py - ccy
+            dl = math.hypot(dx, dy) + 1e-8
+            ix = ccx + dx * max(0.001, (dl - cham)) / dl
+            iy = ccy + dy * max(0.001, (dl - cham)) / dl
+        top_verts.append(bm_top.verts.new((ix, iy, H)))
+    f_top = bm_top.faces.new(top_verts)
+    for loop in f_top.loops:
+        co = loop.vert.co
+        loop[uv_top].uv = ((co.x + hw) / gw, (co.y + hd) / gd)
+    bmesh.ops.triangulate(bm_top, faces=bm_top.faces)
+    bmesh.ops.recalc_face_normals(bm_top, faces=bm_top.faces)
+    me_top = bpy.data.meshes.new(f"{name}_GlassPlanar")
+    bm_top.to_mesh(me_top); bm_top.free()
+    me_top.materials.append(M["glass_top"])
+    me_top.update()
+    obj_top = bpy.data.objects.new(f"{name}_GlassPlanar", me_top)
+    obj_top.parent = troot
+    col.objects.link(obj_top)
+
+
+# =============================================================================
+# 3. PHOTO-ACCURATE SCHEME B EQUIPMENT (Blue Sloped-Skirt Retort + Slender Black Tripod)
+# =============================================================================
+def _make_sloped_cast_iron_base(name, w_bot, d_bot, h, mat, col, parent):
+    """
+    Authentic middle-school chemistry laboratory sloped-skirt cast-iron retort base
+    (verified directly against Ref 4 400% crop & Wikimedia Commons `Retort_stand_2.jpg`):
+      - Flat top deck (tapered inward by ~9 mm per side), chamfered perimeter shoulder
+      - Sloped cast-iron outer walls flaring downward to the footprint
+      - Arched underside cutouts along all 4 sides forming 4 integral cast corner feet resting cleanly at Z = 0!
+    """
+    bm = bmesh.new()
+    # Grid subdivision along X and Y so the underside arches smoothly on all 4 sides!
+    nx, ny = 10, 14
+    x_bot = [(-0.5 + i / nx) * w_bot for i in range(nx + 1)]
+    y_bot = [(-0.5 + j / ny) * d_bot for j in range(ny + 1)]
+    w_top = w_bot - 0.018
+    d_top = d_bot - 0.018
+    x_top = [(-0.5 + i / nx) * w_top for i in range(nx + 1)]
+    y_top = [(-0.5 + j / ny) * d_top for j in range(ny + 1)]
+
+    def _arch_z(u, v):
+        """Returns underside Z height: 0.000 at all 4 corner foot zones, arching smoothly up to 6.5mm in mid-spans!"""
+        # Corner foot zones: within 22% of both edges -> solid flat foot at Z = 0
+        dx = abs(u - 0.5) * 2.0  # 0 center .. 1 edge
+        dy = abs(v - 0.5) * 2.0
+        # Arch along X-sides (when dy is near 1 and dx < 0.72) and along Y-sides (when dx is near 1 and dy < 0.76)
+        arch_x = max(0.0, 1.0 - (dx / 0.70) ** 2)
+        arch_y = max(0.0, 1.0 - (dy / 0.76) ** 2)
+        # Keep interior underside recessed (~8mm hollow casting pocket) while 4 corners drop cleanly to Z = 0!
+        corner_mask = max(0.0, min(1.0, (dx - 0.62) / 0.16)) * max(0.0, min(1.0, (dy - 0.68) / 0.16))
+        z_arch = 0.0068 * max(arch_x, arch_y) * (1.0 - corner_mask)
+        # Recessed hollow underside belly inside perimeter
+        if dx < 0.84 and dy < 0.86:
+            z_arch = max(z_arch, 0.0075 * (1.0 - corner_mask))
+        return z_arch
+
+    # Create top deck grid (Z = h), shoulder ring (Z = h - 0.0025), and bottom skirt grid (Z = arch_z)
+    top_grid = [[None] * (ny + 1) for _ in range(nx + 1)]
+    bot_grid = [[None] * (ny + 1) for _ in range(nx + 1)]
+    for i in range(nx + 1):
+        u = i / float(nx)
+        for j in range(ny + 1):
+            v = j / float(ny)
+            # Subtle rounded corner inset on footprint & deck
+            cx = abs(u - 0.5) * 2.0
+            cy = abs(v - 0.5) * 2.0
+            r_round = 0.0
+            if cx > 0.88 and cy > 0.88:
+                r_round = 0.0045
+            sx = 1.0 if x_bot[i] >= 0 else -1.0
+            sy = 1.0 if y_bot[j] >= 0 else -1.0
+            xb = x_bot[i] - sx * r_round
+            yb = y_bot[j] - sy * r_round
+            xt = x_top[i] - sx * (r_round * 0.85)
+            yt = y_top[j] - sy * (r_round * 0.85)
+            top_grid[i][j] = bm.verts.new((xt, yt, h))
+            bot_grid[i][j] = bm.verts.new((xb, yb, _arch_z(u, v)))
+
+    # Top faces & bottom faces
+    for i in range(nx):
+        for j in range(ny):
+            bm.faces.new((top_grid[i][j], top_grid[i + 1][j], top_grid[i + 1][j + 1], top_grid[i][j + 1]))
+            bm.faces.new((bot_grid[i][j], bot_grid[i][j + 1], bot_grid[i + 1][j + 1], bot_grid[i + 1][j]))
+
+    # 4 Sloped outer skirt walls
+    for i in range(nx):
+        bm.faces.new((bot_grid[i][0], bot_grid[i + 1][0], top_grid[i + 1][0], top_grid[i][0]))
+        bm.faces.new((bot_grid[i + 1][ny], bot_grid[i][ny], top_grid[i][ny], top_grid[i + 1][ny]))
+    for j in range(ny):
+        bm.faces.new((bot_grid[0][j + 1], bot_grid[0][j], top_grid[0][j], top_grid[0][j + 1]))
+        bm.faces.new((bot_grid[nx][j], bot_grid[nx][j + 1], top_grid[nx][j + 1], top_grid[nx][j]))
+
+    return s2._finish_mesh(bm, name, mat, col, parent, smooth=True, bevel_w=0.0022, bevel_segs=2, weighted_normal=True)
+
+
+def _make_woven_wire_gauze_mesh(name, size_xy, thickness, mat, col, parent, loc, rot):
+    """
+    Square woven steel wire gauze (`126 × 126 mm`) with EXACT [0,1]x[0,1] planar UV mapping
+    so `wire_gauze_albedo.png` (alpha-cutout open mesh + folded metallic perimeter hem) aligns 1:1 to all 4 edges!
+    Includes subtle 0.6 mm natural flatness variation so it never looks like a sterile CAD slab.
+    """
+    bm = bmesh.new()
+    uv_layer = bm.loops.layers.uv.verify()
+    n = 6
+    hs = size_xy * 0.5
+    ht = thickness * 0.5
+    top_g = [[None] * (n + 1) for _ in range(n + 1)]
+    bot_g = [[None] * (n + 1) for _ in range(n + 1)]
+    for i in range(n + 1):
+        u = i / float(n)
+        x = (u - 0.5) * size_xy
+        for j in range(n + 1):
+            v = j / float(n)
+            y = (v - 0.5) * size_xy
+            # Gentle 0.5mm natural hand-formed edge curve
+            dz = 0.00045 * math.sin(u * math.pi) * math.sin(v * math.pi)
+            top_g[i][j] = bm.verts.new((x, y,  ht + dz))
+            bot_g[i][j] = bm.verts.new((x, y, -ht + dz))
+
+    for i in range(n):
+        for j in range(n):
+            u0, u1 = i / float(n), (i + 1) / float(n)
+            v0, v1 = j / float(n), (j + 1) / float(n)
+            ft = bm.faces.new((top_g[i][j], top_g[i + 1][j], top_g[i + 1][j + 1], top_g[i][j + 1]))
+            for lp, uv in zip(ft.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))):
+                lp[uv_layer].uv = uv
+            fb = bm.faces.new((bot_g[i][j], bot_g[i][j + 1], bot_g[i + 1][j + 1], bot_g[i + 1][j]))
+            for lp, uv in zip(fb.loops, ((u0, v0), (u0, v1), (u1, v1), (u1, v0))):
+                lp[uv_layer].uv = uv
+
+    # Thin solid perimeter folded metal edges (mapped inside the 3.5% solid hem margin -> opaque metal rim!)
+    for i in range(n):
+        u0, u1 = i / float(n), (i + 1) / float(n)
+        f1 = bm.faces.new((bot_g[i][0], bot_g[i + 1][0], top_g[i + 1][0], top_g[i][0]))
+        for lp, uv in zip(f1.loops, ((u0, 0.01), (u1, 0.01), (u1, 0.02), (u0, 0.02))):
+            lp[uv_layer].uv = uv
+        f2 = bm.faces.new((bot_g[i + 1][n], bot_g[i][n], top_g[i][n], top_g[i + 1][n]))
+        for lp, uv in zip(f2.loops, ((u1, 0.99), (u0, 0.99), (u0, 0.98), (u1, 0.98))):
+            lp[uv_layer].uv = uv
+    for j in range(n):
+        v0, v1 = j / float(n), (j + 1) / float(n)
+        f3 = bm.faces.new((bot_g[0][j + 1], bot_g[0][j], top_g[0][j], top_g[0][j + 1]))
+        for lp, uv in zip(f3.loops, ((0.01, v1), (0.01, v0), (0.02, v0), (0.02, v1))):
+            lp[uv_layer].uv = uv
+        f4 = bm.faces.new((bot_g[n][j], bot_g[n][j + 1], top_g[n][j + 1], top_g[n][j]))
+        for lp, uv in zip(f4.loops, ((0.99, v0), (0.99, v1), (0.98, v1), (0.98, v0))):
+            lp[uv_layer].uv = uv
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me); bm.free()
+    me.polygons.foreach_set("use_smooth", [False] * len(me.polygons))
+    me.materials.append(mat)
+    me.update()
+    obj = bpy.data.objects.new(name, me)
+    obj.location = loc
+    obj.rotation_euler = rot
+    obj.parent = parent
+    col.objects.link(obj)
+    return obj
+
+
+def _make_ribbed_thumbscrew(name, r_knob, length, mat_knob, mat_screw, col, parent, loc, rot):
+    """Authentic ribbed cylindrical laboratory bosshead thumbscrew knob + exposed threaded steel shaft."""
+    kroot = s2._empty(name, col, parent=parent, loc=loc, rot=rot)
+    # Threaded steel shaft protruding into bosshead (-Z)
+    s2.add_cyl(f"{name}_Shaft", 0.0026, 0.0026, length, mat_screw, col, kroot, loc=(0, 0, -length * 0.5), segs=12)
+    # Fluted/ribbed grip barrel on outer end (+Z)
+    bm = bmesh.new()
+    flutes = 14
+    n_p = flutes * 2
+    r_in = r_knob * 0.87
+    h_knob = 0.015
+    r_bot, r_mid0, r_mid1, r_top = [], [], [], []
+    for i in range(n_p):
+        a = 2.0 * math.pi * i / n_p
+        rr = r_knob if (i % 2 == 0) else r_in
+        r_bot.append(bm.verts.new((r_knob * 0.72 * math.cos(a), r_knob * 0.72 * math.sin(a), 0.0)))
+        r_mid0.append(bm.verts.new((rr * math.cos(a), rr * math.sin(a), 0.002)))
+        r_mid1.append(bm.verts.new((rr * math.cos(a), rr * math.sin(a), h_knob - 0.002)))
+        r_top.append(bm.verts.new((r_knob * 0.82 * math.cos(a), r_knob * 0.82 * math.sin(a), h_knob)))
+    for rA, rB in ((r_bot, r_mid0), (r_mid0, r_mid1), (r_mid1, r_top)):
+        for i in range(n_p):
+            inext = (i + 1) % n_p
+            bm.faces.new((rA[i], rA[inext], rB[inext], rB[i]))
+    bm.faces.new(list(reversed(r_bot)))
+    bm.faces.new(r_top)
+    s2._finish_mesh(bm, f"{name}_Knob", mat_knob, col, kroot, smooth=True)
+    return kroot
+
+
 def build_minimal_scheme_b_props(M, col, parent, loc=(-0.86, 0.0, 0.0)):
     """
-    Scheme B (Light Minimal Equipment):
+    Scheme B (Photo-Accurate Minimal Equipment — Reconstructed from Ref 4 400% Crop & Real Lab Photos):
       - Placed ONLY on Left Table (Station_L); Right Table (Station_R) stays 100% EMPTY!
-      - 1 refined Blue Sand-Coat Cast-Iron Retort Stand (natural slight +5 deg angle)
-      - 1 refined Black Matte Tripod + Woven Metal Wire Gauze w/ Matte Ceramic Center (natural -11 deg angle)
-      - Total desktop footprint: ~0.06 m^2 / 1.538 m^2 = 96.1% clear desktop space!
+      - 1 Deep Royal-Blue Sloped-Skirt Cast-Iron Retort Stand (4 arched corner feet, cast boss + hex nut,
+        slender Ø9.6mm brushed stainless rod, dark cast dual-slot bosshead + royal-blue/charcoal ribbed
+        thumbscrews + black powder-coated iron ring!).
+      - 1 Slender Black Steel Wire-Rod Tripod (Ø5.6mm top ring, 3 slender Ø5.4mm splayed legs with top
+        weld-wrap loops & outward-flared bent ski-feet resting flat on glass, ZERO bulky rubber stool caps!)
+        topped by 126x126mm alpha-cutout see-through woven dark steel wire gauze + raised matte ceramic circle.
     """
     proot = s2._empty("Minimal_Equipment_L", col, parent=parent, loc=loc)
     H = s2.CONFIRMED_FROM_PHOTO["table_h"]
 
-    # 1. Refined Blue Sand-Coat Cast-Iron Retort Stand (slightly left-center of Station_L, natural +5 deg yaw!)
-    rs = s2._empty("RetortStand_Hero", col, parent=proot, loc=(-0.20, -0.02, H), rot=(0, 0, math.radians(5.0)))
-    # Heavy chamfered blue cast-iron base + 4 tiny dark rubber anti-scratch pad feet flush at Z=0
-    s2.add_box("RS_BasePlate", (0.142, 0.212, 0.017), M["retort_blue"], col, rs,
-               loc=(0, 0, 0.0105), bevel_w=0.0038, bevel_segs=2, weighted_normal=True)
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            s2.add_cyl(f"RS_Pad_{sx}_{sy}", 0.008, 0.008, 0.0022, M["rubber_trim"], col, rs,
-                       loc=(sx * 0.056, sy * 0.088, 0.0011), segs=12)
-    # Machined stainless steel collar boss + brushed stainless upright rod + knurled bosshead + iron ring
-    s2.add_cyl("RS_BossCollar", 0.0135, 0.016, 0.024, M["hardware_metal"], col, rs,
-               loc=(0, 0.072, 0.030), segs=20, bevel_w=0.0018)
-    s2.add_cyl("RS_StainlessRod", 0.0056, 0.0056, 0.500, M["hardware_metal"], col, rs,
-               loc=(0, 0.072, 0.268), segs=18)
-    z_c = 0.265
-    s2.add_box("RS_BossheadBody", (0.027, 0.044, 0.025), M["hardware_metal"], col, rs,
-               loc=(0, 0.055, z_c), bevel_w=0.0022, bevel_segs=2)
-    s2.add_cyl("RS_ScrewBack", 0.0032, 0.0032, 0.028, M["hardware_metal"], col, rs,
-               loc=(0, 0.088, z_c), rot=(math.radians(90), 0, 0), segs=12)
-    s2.add_box("RS_WingBack", (0.028, 0.0055, 0.013), M["arm_knob"], col, rs,
-               loc=(0, 0.102, z_c), bevel_w=0.0016, bevel_segs=1)
-    s2.add_cyl("RS_ScrewSide", 0.0032, 0.0032, 0.026, M["hardware_metal"], col, rs,
-               loc=(0.023, 0.047, z_c), rot=(0, math.radians(90), 0), segs=12)
-    s2.add_box("RS_WingSide", (0.0055, 0.026, 0.013), M["arm_knob"], col, rs,
-               loc=(0.037, 0.047, z_c), bevel_w=0.0016, bevel_segs=1)
-    s2.add_seg("RS_RingStem", (0, 0.038, z_c), (0, -0.022, z_c), 0.0042, M["hardware_metal"], col, rs, segs=12)
-    r_ret = 0.043
-    ret_pts = [Vector((r_ret * math.cos(2 * math.pi * i / 28), -0.065 + r_ret * math.sin(2 * math.pi * i / 28), z_c)) for i in range(28)]
-    s2.add_swept_tube("RS_IronRing", ret_pts, 0.0040, M["hardware_metal"], col, rs, ring_segs=12, closed_loop=True)
+    # 1. Deep Royal-Blue Sloped-Skirt Cast-Iron Retort Stand (natural +6 deg yaw!)
+    rs = s2._empty("RetortStand_Hero", col, parent=proot, loc=(-0.21, -0.015, H), rot=(0, 0, math.radians(6.0)))
+    base_h = 0.020
+    _make_sloped_cast_iron_base("RS_CastBase", 0.136, 0.210, base_h, M["retort_blue"], col, rs)
 
-    # 2. Refined Black Matte Tripod + Woven Wire Gauze w/ Ceramic Center (right-center of Station_L, natural -11 deg yaw!)
-    tp = s2._empty("TripodGauze_Hero", col, parent=proot, loc=(0.20, -0.03, H), rot=(0, 0, math.radians(-11.0)))
-    tp_h = 0.148
-    tp_r = 0.056
-    tp_pts = [Vector((tp_r * math.cos(2 * math.pi * i / 30), tp_r * math.sin(2 * math.pi * i / 30), tp_h)) for i in range(30)]
-    s2.add_swept_tube("TP_TopRing", tp_pts, 0.0050, M["tripod_black"], col, tp, ring_segs=14, closed_loop=True)
+    # Integral cast-iron boss socket + machined steel washer + hex locknut at rear center (Y = +0.070)
+    rod_y = 0.070
+    s2.add_cyl("RS_CastBoss", 0.0155, 0.0125, 0.0085, M["retort_blue"], col, rs,
+               loc=(0, rod_y, base_h + 0.0035), segs=22, bevel_w=0.0014)
+    s2.add_cyl("RS_Washer", 0.0108, 0.0108, 0.0022, M["hardware_metal"], col, rs,
+               loc=(0, rod_y, base_h + 0.0086), segs=20)
+    s2.add_hex_bolt("RS_LockNut", 0.0092, 0.0075, M["hardware_metal"], col, rs,
+                    loc=(0, rod_y, base_h + 0.0132))
+
+    # Slender brushed stainless steel upright rod (Ø 9.6 mm x 530 mm)
+    rod_h = 0.530
+    s2.add_cyl("RS_StainlessRod", 0.0048, 0.0048, rod_h, M["hardware_metal"], col, rs,
+               loc=(0, rod_y, base_h + 0.008 + rod_h * 0.5), segs=20, bevel_w=0.0008, bevel_segs=1)
+
+    # Authentic Cast Dual-Slot Orthogonal Bosshead + Ribbed Blue & Charcoal Thumbscrews!
+    z_c = 0.278
+    # Main dark cast body + slotted rear yoke jaw & forward horizontal clamp barrel
+    s2.add_box("RS_BossheadMain", (0.022, 0.044, 0.024), M["retort_bosshead"], col, rs,
+               loc=(0, rod_y - 0.018, z_c), bevel_w=0.0024, bevel_segs=2, weighted_normal=True)
+    s2.add_cyl("RS_BossheadCollarV", 0.0095, 0.0095, 0.024, M["retort_bosshead"], col, rs,
+               loc=(0, rod_y, z_c), segs=18, bevel_w=0.0014)
+    s2.add_cyl("RS_BossheadCollarH", 0.0092, 0.0092, 0.022, M["retort_bosshead"], col, rs,
+               loc=(0, rod_y - 0.036, z_c), rot=(math.radians(90), 0, 0), segs=18, bevel_w=0.0014)
+    # Rear locking thumbscrew (royal-blue ribbed knob matching Ref 4!) + side stem lock thumbscrew (dark charcoal)
+    _make_ribbed_thumbscrew("RS_ThumbBack", 0.0092, 0.018, M["retort_blue"], M["hardware_metal"], col, rs,
+                            loc=(0, rod_y + 0.020, z_c), rot=(math.radians(-90), 0, 0))
+    _make_ribbed_thumbscrew("RS_ThumbSide", 0.0086, 0.016, M["arm_knob"], M["hardware_metal"], col, rs,
+                            loc=(0.020, rod_y - 0.032, z_c), rot=(0, math.radians(90), 0))
+
+    # Black Powder-Coated Iron Retort Ring & Welded Stem (matches Ref 4 exact!)
+    s2.add_seg("RS_RingStem", (0, rod_y - 0.034, z_c), (0, -0.022, z_c), 0.0032, M["tripod_black"], col, rs, segs=14)
+    s2.add_cyl("RS_RingWeld", 0.0052, 0.0044, 0.009, M["tripod_black"], col, rs,
+               loc=(0, -0.023, z_c), rot=(math.radians(90), 0, 0), segs=12)
+    r_ret = 0.044
+    ret_pts = [Vector((r_ret * math.cos(2 * math.pi * i / 32), -0.067 + r_ret * math.sin(2 * math.pi * i / 32), z_c)) for i in range(32)]
+    s2.add_swept_tube("RS_IronRing", ret_pts, 0.0032, M["tripod_black"], col, rs, ring_segs=14, closed_loop=True)
+
+    # 2. Slender Black Steel Wire-Rod Tripod + Alpha-Cutout Woven Ceramic Wire Gauze (natural -13 deg yaw!)
+    tp = s2._empty("TripodGauze_Hero", col, parent=proot, loc=(0.20, -0.03, H), rot=(0, 0, math.radians(-13.0)))
+    tp_h = 0.152
+    tp_r = 0.055
+    r_wire = 0.0028  # Ø 5.6 mm authentic slender steel wire rod!
+    tp_pts = [Vector((tp_r * math.cos(2 * math.pi * i / 36), tp_r * math.sin(2 * math.pi * i / 36), tp_h)) for i in range(36)]
+    s2.add_swept_tube("TP_TopRing", tp_pts, r_wire, M["tripod_black"], col, tp, ring_segs=14, closed_loop=True)
+
+    # 3 slender splayed steel legs with top weld-wrap necks & outward-flared bent ski-feet (ZERO chunky rubber caps!)
     for k in range(3):
-        a = k * (2 * math.pi / 3.0) + 0.38
-        p_top = (tp_r * math.cos(a), tp_r * math.sin(a), tp_h - 0.002)
-        p_bot = (0.098 * math.cos(a), 0.098 * math.sin(a), 0.006)
-        s2.add_seg(f"TP_Leg_{k}", p_top, p_bot, 0.0038, M["tripod_black"], col, tp, segs=12)
-        s2.add_cyl(f"TP_Foot_{k}", 0.0065, 0.0052, 0.0085, M["rubber_trim"], col, tp,
-                   loc=(p_bot[0], p_bot[1], 0.00425), segs=12, bevel_w=0.001)
-    # Square woven wire gauze mat with folded metallic edge trim + matte white circular ceramic center!
-    s2.add_box("TP_GauzeScreen", (0.126, 0.126, 0.0020), M["wire_gauze"], col, tp,
-               loc=(0, 0, tp_h + 0.0062), rot=(0, 0, math.radians(14.0)), bevel_w=0.0005, bevel_segs=1)
-    s2.add_cyl("TP_CeramicDisk", 0.045, 0.045, 0.0034, M["ceramic_white"], col, tp,
-               loc=(0, 0, tp_h + 0.0070), segs=28, bevel_w=0.0009)
+        a = k * (2 * math.pi / 3.0) + 0.42
+        ca, sa = math.cos(a), math.sin(a)
+        # Smooth continuous bent wire-rod path: weld wrap under ring -> wide splay -> curved elbow -> flat ski-foot on glass!
+        leg_pts = [
+            Vector(((tp_r - 0.001) * ca, (tp_r - 0.001) * sa, tp_h - 0.0015)),
+            Vector(((tp_r + 0.003) * ca, (tp_r + 0.003) * sa, tp_h - 0.0065)),
+            Vector(((tp_r + 0.009) * ca, (tp_r + 0.009) * sa, tp_h - 0.0200)),
+            Vector((0.080 * ca,          0.080 * sa,          0.0580)),
+            Vector((0.095 * ca,          0.095 * sa,          0.0110)),
+            Vector((0.099 * ca,          0.099 * sa,          0.0042)),
+            Vector((0.106 * ca,          0.106 * sa,          r_wire)),
+            Vector((0.115 * ca,          0.115 * sa,          r_wire + 0.0005)),
+        ]
+        s2.add_swept_tube(f"TP_Leg_{k}", leg_pts, r_wire * 0.96, M["tripod_black"], col, tp, ring_segs=12, closed_loop=False)
+        # Tiny forged weld collar where leg grips top ring
+        s2.add_cyl(f"TP_WeldBead_{k}", 0.0042, 0.0038, 0.007, M["tripod_black"], col, tp,
+                   loc=((tp_r + 0.0015) * ca, (tp_r + 0.0015) * sa, tp_h - 0.0032), segs=10)
+
+    # True Open-Mesh See-Through Woven Steel Wire Gauze (126x126mm, exact [0,1] UV + physical folded metal rim!)
+    gz_z = tp_h + r_wire + 0.0008
+    gz_rot = (0, 0, math.radians(16.0))
+    gz_root = s2._empty("TP_GauzeAssembly", col, parent=tp, loc=(0, 0, gz_z), rot=gz_rot)
+    _make_woven_wire_gauze_mesh(
+        "TP_GauzeScreen", 0.124, 0.0014, M["wire_gauze"], col, gz_root,
+        loc=(0, 0, 0), rot=(0, 0, 0)
+    )
+    # Physical thin folded steel perimeter hem frame (gives crisp dark silhouette from side angles!)
+    rim_t = 0.0038
+    rim_h = 0.0018
+    for sx in (-1, 1):
+        s2.add_box(f"TP_GauzeHemX_{sx}", (rim_t, 0.126, rim_h), M["retort_bosshead"], col, gz_root,
+                   loc=(sx * 0.0615, 0, 0), bevel_w=0.0004, bevel_segs=1)
+    for sy in (-1, 1):
+        s2.add_box(f"TP_GauzeHemY_{sy}", (0.126, rim_t, rim_h), M["retort_bosshead"], col, gz_root,
+                   loc=(0, sy * 0.0615, 0), bevel_w=0.0004, bevel_segs=1)
+    # Raised matte fibrous off-white circular ceramic center pad (Ø 84 mm x 2.2 mm, soft beveled edge!)
+    s2.add_cyl("TP_CeramicDisk", 0.042, 0.041, 0.0024, M["ceramic_white"], col, gz_root,
+               loc=(0, 0, 0.0007), segs=36, bevel_w=0.0008, bevel_segs=2)
 
     return proot
 
@@ -550,6 +952,24 @@ def upgrade_base_equipment_details(M, c_base):
                        s2.CONFIRMED_FROM_PHOTO["arm_tube_r"] + 0.0025, 0.003,
                        M["arm_seam_ao"], c_base, obj.parent,
                        loc=(obj.location.x, obj.location.y, obj.location.z - 0.012), segs=24)
+        elif any(tag in nm for tag in ("_UnderRail_", "_Gusset_", "_CubbyRail_")):
+            # Anti-whiteout: assign occluded deep matte steel + WeightedNormal so bottom faces NEVER bend normals upward into key light!
+            obj.data.materials.clear()
+            obj.data.materials.append(M["table_underside"])
+            if not any(md.type == "WEIGHTED_NORMAL" for md in obj.modifiers):
+                wn = obj.modifiers.new("WeightedNormal", "WEIGHTED_NORMAL")
+                wn.keep_sharp = True
+        elif any(tag in nm for tag in ("_CubbyBot", "_CubbyBack", "_CubbyWall_", "_ApronF", "_ApronB", "_SideTie_", "_SideTop_")):
+            # Fix Stage 2 1-seg bevel smooth-normal bleed on planar beams & cubby underside!
+            if not any(md.type == "WEIGHTED_NORMAL" for md in obj.modifiers):
+                wn = obj.modifiers.new("WeightedNormal", "WEIGHTED_NORMAL")
+                wn.keep_sharp = True
+
+    # Upgrade both student tables to real 3-layer tempered glass + 1.8mm reveal gap + clean GlassPlanar top!
+    for st_name in ("Station_L", "Station_R"):
+        troot = bpy.data.objects.get(st_name)
+        if troot:
+            _build_layered_glass_tabletop(troot, st_name, M, c_base)
 
 
 def upgrade_optional_glassware(M, c_opt):
@@ -641,15 +1061,19 @@ def _export_roots_to_glb(scene, roots_to_export, out_glb, root_name="Hero_Island
     exp_objs = [exp_root]
     try:
         for child in roots_to_export:
-            groups = {"Opaque": [], "Glass": [], "Decal": []}
+            groups = {"Opaque": [], "GlassPlanar": [], "Glass": [], "Gauze": [], "Decal": []}
             stack = [child]
             while stack:
                 cur = stack.pop()
                 if cur.type == "MESH":
                     mnames = [m.name for m in cur.data.materials if m]
-                    if any("Decal_BeakerScale" in mn for mn in mnames):
+                    if "GlassPlanar" in cur.name:
+                        groups["GlassPlanar"].append(cur)
+                    elif any("Wire_Gauze" in mn for mn in mnames):
+                        groups["Gauze"].append(cur)
+                    elif any("Decal_BeakerScale" in mn for mn in mnames):
                         groups["Decal"].append(cur)
-                    elif any(mn in ("M_Hood_Clear_PC", "M_Glass_Labware", "M_Glass_Top") for mn in mnames):
+                    elif any(mn in ("M_Hood_Clear_PC", "M_Glass_Labware") for mn in mnames):
                         groups["Glass"].append(cur)
                     else:
                         groups["Opaque"].append(cur)
