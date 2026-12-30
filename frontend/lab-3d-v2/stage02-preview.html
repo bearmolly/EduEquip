@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>EduEquip V2 阶段 2 — 单组双联实验岛台高精度建模预览</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: "Microsoft YaHei", "PingFang SC", -apple-system, sans-serif;
+      background: #dfe4ea; color: #1b2430;
+      user-select: none;
+    }
+    #canvas-host { position: fixed; inset: 0; }
+    #hud-top {
+      position: fixed; top: 14px; left: 16px; right: 16px;
+      display: flex; align-items: flex-start; justify-content: space-between;
+      pointer-events: none; z-index: 20; gap: 12px;
+    }
+    .panel {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(27, 36, 48, 0.12);
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
+      padding: 10px 14px;
+    }
+    .title-bar h1 { font-size: 15px; font-weight: 700; color: #0f172a; letter-spacing: 0.2px; }
+    .title-bar p { font-size: 11.5px; color: #475569; margin-top: 3px; }
+    .stats-grid {
+      display: flex; gap: 14px; align-items: center; font-size: 12px;
+    }
+    .stat-item { display: flex; flex-direction: column; align-items: flex-end; }
+    .stat-label { font-size: 10.5px; color: #64748b; }
+    .stat-val { font-size: 14px; font-weight: 700; color: #0f172a; font-variant-numeric: tabular-nums; }
+    .stat-val.good { color: #059669; }
+    #hud-bottom {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 6px;
+      z-index: 20; max-width: calc(100vw - 24px); padding: 7px 10px;
+    }
+    .btn {
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      background: rgba(255, 255, 255, 0.94);
+      color: #1e293b;
+      padding: 6px 10px; border-radius: 8px;
+      font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
+    .btn.active { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
+    .btn.wire.active { background: #0f766e; border-color: #0f766e; color: #ffffff; }
+    .divider { width: 1px; height: 22px; background: rgba(15, 23, 42, 0.14); margin: 0 2px; }
+    #loading-badge {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.88); color: #fff;
+      padding: 14px 22px; border-radius: 12px; font-size: 13.5px; z-index: 40;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+    }
+    #hint-pill {
+      position: fixed; bottom: 58px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.68); color: #f8fafc;
+      padding: 4px 12px; border-radius: 999px; font-size: 11px;
+      pointer-events: none; z-index: 15;
+    }
+    body.clean-ui #hud-top, body.clean-ui #hud-bottom, body.clean-ui #hint-pill { display: none !important; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-host"></div>
+  <div id="loading-badge">正在加载高精度双联实验岛台 GLB...</div>
+
+  <div id="hud-top">
+    <div class="panel title-bar">
+      <h1>EduEquip V2 · 阶段 2 工业级高精度样板（单组双联实验岛台）</h1>
+      <p>Blender 5.3 精细建模 → 本地 GLB 实时验证 · 360° 自由环绕（含桌底/凳底仰视）</p>
+    </div>
+    <div class="panel stats-grid" id="stats-panel">
+      <div class="stat-item"><span class="stat-label">实时 FPS</span><span class="stat-val good" id="stat-fps">--</span></div>
+      <div class="stat-item"><span class="stat-label">总三角面</span><span class="stat-val" id="stat-tris">--</span></div>
+      <div class="stat-item"><span class="stat-label">Draw Calls</span><span class="stat-val" id="stat-calls">--</span></div>
+      <div class="stat-item"><span class="stat-label">GLB 体积</span><span class="stat-val" id="stat-size">--</span></div>
+      <div class="stat-item"><span class="stat-label">材质槽</span><span class="stat-val" id="stat-mats">--</span></div>
+    </div>
+  </div>
+
+  <div id="hint-pill">左键拖动 360° 旋转（支持仰视底面） · 滚轮缩放 · 右键平移 · W 线框叠加 · H 隐藏界面</div>
+
+  <div class="panel" id="hud-bottom">
+    <button class="btn active" data-cam="full">整组岛台</button>
+    <button class="btn" data-cam="arm">吸气臂与透明罩</button>
+    <button class="btn" data-cam="stool">实验凳底部</button>
+    <button class="btn" data-cam="sink">水槽与三联龙头</button>
+    <button class="btn" data-cam="table">玻璃台面与桌腿</button>
+    <button class="btn" data-cam="vent">风箱与实验器材</button>
+    <span class="divider"></span>
+    <button class="btn wire" id="btn-wire">线框叠加 (W)</button>
+    <button class="btn" id="btn-floor">地砖显示</button>
+    <button class="btn" id="btn-clean">隐藏界面 (H)</button>
+  </div>
+
+  <script type="module" src="./src/stage02-preview.js"></script>
+</body>
+</html>
