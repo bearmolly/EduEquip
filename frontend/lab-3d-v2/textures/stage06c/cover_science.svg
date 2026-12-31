@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" width="960" height="480">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eaf5f2"/>
+      <stop offset="55%" stop-color="#dcedea"/>
+      <stop offset="100%" stop-color="#cee2e5"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e5f0ed"/>
+      <stop offset="100%" stop-color="#cfe0de"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="480" fill="url(#bg)"/>
+  <polygon points="0,334 220,256 740,256 960,334 960,480 0,480" fill="url(#floor)"/>
+  <rect x="220" y="72" width="520" height="184" fill="#f3faf8" stroke="#b3cfc9" stroke-width="1.5"/>
+  <line x1="0" y1="0" x2="220" y2="72" stroke="#b3cfc9" stroke-width="1.5"/>
+  <line x1="960" y1="0" x2="740" y2="72" stroke="#b3cfc9" stroke-width="1.5"/>
+  <!-- Warm Daylight Window -->
+  <polygon points="34,76 178,108 178,248 34,280" fill="#fbfffd" stroke="#96bdb4" stroke-width="2"/>
+  <line x1="106" y1="92" x2="106" y2="264" stroke="#96bdb4" stroke-width="2"/>
+  <!-- Science Exploration Display Board -->
+  <rect x="322" y="106" width="316" height="94" rx="6" fill="#184746" stroke="#85b5ab" stroke-width="2"/>
+  <!-- Solar System & Plant / Magnifier Icons -->
+  <g stroke="#7fe3cf" stroke-width="2" fill="none" opacity="0.9">
+    <circle cx="408" cy="153" r="14" fill="#f8d264" stroke="none"/>
+    <ellipse cx="408" cy="153" rx="46" ry="18" stroke-dasharray="4 4"/>
+    <circle cx="452" cy="150" r="5" fill="#77b9ff" stroke="none"/>
+    <path d="M518,176 C518,144 544,132 566,134 C562,158 544,174 518,176 Z" fill="#5fd3b5" fill-opacity="0.28"/>
+    <line x1="518" y1="176" x2="554" y2="144"/>
+    <circle cx="598" cy="150" r="14"/>
+    <line x1="608" y1="160" x2="620" y2="172" stroke-width="3"/>
+  </g>
+  <!-- Group Hexagonal / Rounded Science Tables -->
+  <g>
+    <polygon points="168,314 390,314 434,358 134,358" fill="#ffffff" stroke="#85b5ab" stroke-width="2"/>
+    <rect x="148" y="358" width="272" height="10" rx="2" fill="#2c7a6b"/>
+    <rect x="174" y="368" width="12" height="54" fill="#8bb0a8"/>
+    <rect x="382" y="368" width="12" height="54" fill="#8bb0a8"/>
+    <!-- Globe & Magnifier Kit -->
+    <circle cx="242" cy="308" r="18" fill="#d9efff" stroke="#215de5" stroke-width="2"/>
+    <path d="M228,308 Q242,296 256,308 M242,290 L242,326" stroke="#215de5" stroke-width="1.4" fill="none"/>
+    <rect x="304" y="316" width="54" height="22" rx="4" fill="#e3f7ef" stroke="#087754" stroke-width="1.6"/>
+  </g>
+  <g>
+    <polygon points="570,314 792,314 826,358 526,358" fill="#ffffff" stroke="#85b5ab" stroke-width="2"/>
+    <rect x="540" y="358" width="272" height="10" rx="2" fill="#2c7a6b"/>
+    <rect x="566" y="368" width="12" height="54" fill="#8bb0a8"/>
+    <rect x="774" y="368" width="12" height="54" fill="#8bb0a8"/>
+    <!-- Specimen Jar & Beaker -->
+    <rect x="614" y="298" width="28" height="40" rx="4" fill="#eef9f5" stroke="#087754" stroke-width="1.8"/>
+    <polygon points="676,338 690,302 706,302 720,338" fill="#e6f2ff" stroke="#215de5" stroke-width="1.8"/>
+  </g>
+  <!-- Background Specimen Cabinet -->
+  <rect x="386" y="226" width="188" height="46" rx="4" fill="#ffffff" stroke="#96bdb4" stroke-width="1.8"/>
+  <rect x="386" y="220" width="188" height="9" rx="2" fill="#1f6157"/>
+</svg>

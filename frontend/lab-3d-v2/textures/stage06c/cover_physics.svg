@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" width="960" height="480">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e9f0fb"/>
+      <stop offset="55%" stop-color="#dce7f8"/>
+      <stop offset="100%" stop-color="#cfdcf2"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#dde6f4"/>
+      <stop offset="100%" stop-color="#c6d5ec"/>
+    </linearGradient>
+    <linearGradient id="board" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1c3c6e"/>
+      <stop offset="100%" stop-color="#13294d"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="480" fill="url(#bg)"/>
+  <!-- Architectural perspective room lines -->
+  <polygon points="0,330 220,255 740,255 960,330 960,480 0,480" fill="url(#floor)"/>
+  <rect x="220" y="72" width="520" height="183" fill="#edf3fc" stroke="#b9cae6" stroke-width="1.5"/>
+  <line x1="0" y1="0" x2="220" y2="72" stroke="#b9cae6" stroke-width="1.5"/>
+  <line x1="960" y1="0" x2="740" y2="72" stroke="#b9cae6" stroke-width="1.5"/>
+  <!-- Ceiling light panels -->
+  <polygon points="340,28 450,28 460,54 330,54" fill="#ffffff" opacity="0.88"/>
+  <polygon points="510,28 620,28 630,54 500,54" fill="#ffffff" opacity="0.88"/>
+  <!-- Left daylight window -->
+  <polygon points="32,76 178,108 178,248 32,282" fill="#f7fbff" stroke="#9eb6dc" stroke-width="2"/>
+  <line x1="105" y1="92" x2="105" y2="265" stroke="#9eb6dc" stroke-width="2"/>
+  <line x1="32" y1="179" x2="178" y2="178" stroke="#9eb6dc" stroke-width="2"/>
+  <!-- Interactive Teaching Wall -->
+  <rect x="318" y="106" width="324" height="96" rx="5" fill="url(#board)" stroke="#89a8d8" stroke-width="2"/>
+  <!-- Optics / Circuit Schematic Diagram on Board -->
+  <g stroke="#7db4ff" stroke-width="2" fill="none" opacity="0.85">
+    <path d="M352,154 L418,154 L442,134 L476,154 L518,154"/>
+    <ellipse cx="446" cy="154" rx="10" ry="28" stroke="#a6ceff"/>
+    <circle cx="566" cy="154" r="18"/>
+    <path d="M556,154 L576,154 M566,144 L566,164"/>
+    <line x1="596" y1="138" x2="624" y2="138" stroke-opacity="0.5"/>
+    <line x1="596" y1="154" x2="618" y2="154" stroke-opacity="0.5"/>
+    <line x1="596" y1="170" x2="622" y2="170" stroke-opacity="0.5"/>
+  </g>
+  <!-- Physics Optical & Electrical Benches -->
+  <g>
+    <polygon points="155,344 435,344 452,372 130,372" fill="#2b4c7e" opacity="0.16"/>
+    <polygon points="145,326 428,326 444,352 124,352" fill="#ffffff" stroke="#8ea9d2" stroke-width="2"/>
+    <rect x="136" y="352" width="294" height="12" fill="#32558a" rx="2"/>
+    <rect x="150" y="364" width="12" height="58" fill="#89a4cc"/>
+    <rect x="404" y="364" width="12" height="58" fill="#89a4cc"/>
+    <!-- Optical bench rail & multimeter box -->
+    <rect x="176" y="330" width="142" height="10" rx="3" fill="#215de5" opacity="0.82"/>
+    <rect x="342" y="316" width="54" height="26" rx="4" fill="#e6effc" stroke="#215de5" stroke-width="1.8"/>
+    <circle cx="369" cy="329" r="6" fill="none" stroke="#215de5" stroke-width="1.6"/>
+  </g>
+  <g>
+    <polygon points="525,344 805,344 830,372 508,372" fill="#2b4c7e" opacity="0.16"/>
+    <polygon points="532,326 815,326 836,352 516,352" fill="#ffffff" stroke="#8ea9d2" stroke-width="2"/>
+    <rect x="530" y="352" width="294" height="12" fill="#32558a" rx="2"/>
+    <rect x="544" y="364" width="12" height="58" fill="#89a4cc"/>
+    <rect x="798" y="364" width="12" height="58" fill="#89a4cc"/>
+    <!-- Oscilloscope & power unit -->
+    <rect x="562" y="314" width="66" height="28" rx="4" fill="#1b3a6d"/>
+    <path d="M570,328 Q580,318 590,328 T610,328 T620,328" fill="none" stroke="#7fe1ff" stroke-width="1.8"/>
+    <rect x="654" y="328" width="118" height="12" rx="3" fill="#4f79be" opacity="0.65"/>
+  </g>
+  <!-- Background Teacher Demo Bench -->
+  <rect x="382" y="232" width="196" height="44" rx="4" fill="#ffffff" stroke="#9ab3d8" stroke-width="1.8"/>
+  <rect x="382" y="226" width="196" height="9" rx="2" fill="#284673"/>
+  <!-- Subtle technical grid overlay -->
+  <g stroke="#215de5" stroke-opacity="0.06" stroke-width="1">
+    <line x1="0" y1="120" x2="960" y2="120"/>
+    <line x1="0" y1="240" x2="960" y2="240"/>
+    <line x1="0" y1="360" x2="960" y2="360"/>
+    <line x1="240" y1="0" x2="240" y2="480"/>
+    <line x1="480" y1="0" x2="480" y2="480"/>
+    <line x1="720" y1="0" x2="720" y2="480"/>
+  </g>
+</svg>
