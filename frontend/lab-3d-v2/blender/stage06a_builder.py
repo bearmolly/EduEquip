@@ -36,6 +36,8 @@ os.makedirs(TEX_S6A, exist_ok=True)
 BLEND_PATH      = os.path.join(THIS_DIR, "stage06a_full_lab.blend")
 GLB_ROOM_SHELL  = os.path.join(BASE_DIR, "models", "stage06a_room_shell.glb")
 GLB_MODULES     = os.path.join(BASE_DIR, "models", "stage06a_island_modules.glb")
+PRODUCTS_DIR    = os.path.join(BASE_DIR, "models", "products")
+os.makedirs(PRODUCTS_DIR, exist_ok=True)
 MANIFEST_PATH   = os.path.join(TEX_S6A, "layout_manifest.json")
 
 AO_ISLAND_MOD   = os.path.join(TEX_S6A, "ao_island_module.png")
@@ -384,7 +386,7 @@ def build_island_modules(M, c_mods):
         "Mod_LabStool", stool_meshes, c_mods, mroot,
         decimate_map={"chrome": 0.30, "stool_seat": 0.45, "stool_steel": 0.35}
     )
-    mod_groups["LabStool_LOD1"] = _make_lod1_clones(mod_groups["LabStool"], "Mod_LabStool_LOD1", 0.28, c_mods, mroot)
+    mod_groups["LabStool_LOD1"] = _make_lod1_clones(mod_groups["LabStool"], "Mod_LabStool_LOD1", 0.20, c_mods, mroot)
     for o in list(c_tmp.objects):
         bpy.data.objects.remove(o, do_unlink=True)
 
@@ -410,7 +412,7 @@ def build_island_modules(M, c_mods):
         mod_groups[f"Arm_V{vi}"] = _merge_objs_by_material(
             f"Mod_Arm_V{vi}", arm_meshes, c_mods, mroot, shift_vec=Vector((0.0, 0.0, -z_mount)), decimate_map=dec_arm
         )
-        mod_groups[f"Arm_V{vi}_LOD1"] = _make_lod1_clones(mod_groups[f"Arm_V{vi}"], f"Mod_Arm_V{vi}_LOD1", 0.28, c_mods, mroot)
+        mod_groups[f"Arm_V{vi}_LOD1"] = _make_lod1_clones(mod_groups[f"Arm_V{vi}"], f"Mod_Arm_V{vi}_LOD1", 0.20, c_mods, mroot)
         for o in list(c_tmp.objects):
             bpy.data.objects.remove(o, do_unlink=True)
 
@@ -455,8 +457,8 @@ def build_island_modules(M, c_mods):
         if not any(k in o.name.lower() for k in ("displaylcd", "vent_led", "glass_edge"))
     ]
     s4b._ensure_uv2_smart_pack(ao_targets, margin=0.008, planar_floor=False)
-    mod_groups["IslandUpper_LOD1"] = _make_lod1_clones(mod_groups["IslandUpper"], "Mod_IslandUpper_LOD1", 0.28, c_mods, mroot)
-    mod_groups["IslandLower_LOD1"] = _make_lod1_clones(mod_groups["IslandLower"], "Mod_IslandLower_LOD1", 0.26, c_mods, mroot)
+    mod_groups["IslandUpper_LOD1"] = _make_lod1_clones(mod_groups["IslandUpper"], "Mod_IslandUpper_LOD1", 0.20, c_mods, mroot)
+    mod_groups["IslandLower_LOD1"] = _make_lod1_clones(mod_groups["IslandLower"], "Mod_IslandLower_LOD1", 0.20, c_mods, mroot)
     return mroot, mod_groups, ao_targets
 
 
@@ -762,4 +764,225 @@ def step4_bake_hdri_8islands():
         "step": "step4_bake_hdri_8islands",
         "elapsed_s": round(time.time() - t0, 2),
         "hdr_bytes": os.path.getsize(HDR_GI),
+    }
+
+
+# =============================================================================
+# 6. STANDALONE SELLABLE PRODUCTS ARCHITECTURE (4 Products ONLY, Bottom-Centered at 0,0,0!)
+# =============================================================================
+def _collect_bbox_world(objs):
+    mins = Vector((1e9, 1e9, 1e9))
+    maxs = Vector((-1e9, -1e9, -1e9))
+    for o in objs:
+        if o.type != "MESH":
+            continue
+        for c in o.bound_box:
+            wc = o.matrix_world @ Vector(c)
+            mins.x = min(mins.x, wc.x); mins.y = min(mins.y, wc.y); mins.z = min(mins.z, wc.z)
+            maxs.x = max(maxs.x, wc.x); maxs.y = max(maxs.y, wc.y); maxs.z = max(maxs.z, wc.z)
+    return mins, maxs
+
+
+def _finalize_standalone_product(product_id, glb_filename, mesh_objs, c_prods, rot_z_deg=0.0):
+    """
+    Re-parents evaluated standalone product meshes under an independent root Empty named `product_id`,
+    rotates so product front faces `-Y` (`+Z` in glTF/Three.js), shifts bottom-center strictly to `(0, 0, 0)`,
+    strips any stray Lightmap UV2 channels so zero classroom shadow stains can leak, and exports clean standalone GLB!
+    """
+    proot = s2._empty(product_id, c_prods, loc=(0.0, 0.0, 0.0))
+    proot["productId"] = product_id
+    proot["sellable"] = True
+
+    # Apply transforms cleanly & rotate around Z if needed, then bottom-center to (0, 0, 0)
+    rot_m = Matrix.Rotation(math.radians(rot_z_deg), 4, "Z") if abs(rot_z_deg) > 1e-4 else Matrix.Identity(4)
+    evaluated = []
+    deps = bpy.context.evaluated_depsgraph_get()
+    for o in mesh_objs:
+        if o.type != "MESH":
+            continue
+        eo = o.evaluated_get(deps)
+        me = bpy.data.meshes.new_from_object(eo, preserve_all_data_layers=True, depsgraph=deps)
+        me.transform(rot_m @ o.matrix_world)
+        # Strip any classroom Lightmap UV2 so standalone 360 product stays 100% clean & shadow-stain-free!
+        for uv_name in list(me.uv_layers.keys()):
+            if "lightmap" in uv_name.lower():
+                me.uv_layers.remove(me.uv_layers[uv_name])
+        no = bpy.data.objects.new(f"{product_id}__{o.name}", me)
+        c_prods.objects.link(no)
+        no.parent = proot
+        no["productId"] = product_id
+        no["sellable"] = True
+        evaluated.append(no)
+
+    bpy.context.view_layer.update()
+    mins, maxs = _collect_bbox_world(evaluated)
+    cx = (mins.x + maxs.x) * 0.5
+    cy = (mins.y + maxs.y) * 0.5
+    cz = mins.z
+    shift = Vector((-cx, -cy, -cz))
+    for no in evaluated:
+        no.data.transform(Matrix.Translation(shift))
+        no.data.update()
+    bpy.context.view_layer.update()
+
+    # Export clean standalone product GLB
+    out_glb = os.path.join(PRODUCTS_DIR, glb_filename)
+    bpy.ops.object.select_all(action="DESELECT")
+    proot.select_set(True)
+    for no in evaluated:
+        no.select_set(True)
+    bpy.ops.export_scene.gltf(
+        filepath=out_glb,
+        export_format="GLB",
+        use_selection=True,
+        use_active_scene=True,
+        export_apply=True,
+        export_yup=True,
+        export_normals=True,
+        export_tangents=True,
+        export_texcoords=True,
+        export_materials="EXPORT",
+        export_extras=True,
+        export_image_format="AUTO",
+    )
+    mins2, maxs2 = _collect_bbox_world(evaluated)
+    dims = [round(maxs2.x - mins2.x, 3), round(maxs2.y - mins2.y, 3), round(maxs2.z - mins2.z, 3)]
+    tris = sum(sum(max(0, len(p.vertices) - 2) for p in no.data.polygons) for no in evaluated)
+    return {
+        "productId": product_id,
+        "glb": glb_filename,
+        "bytes": os.path.getsize(out_glb),
+        "meshes": len(evaluated),
+        "tris": tris,
+        "dimensions_m_w_d_h": dims,
+        "origin_min_xyz": [round(mins2.x, 4), round(mins2.y, 4), round(mins2.z, 4)],
+    }
+
+
+def step5_build_and_export_standalone_products():
+    """
+    Builds & preserves ALL 4 approved sellable standalone products inside `stage06a_full_lab.blend`
+    (collection `Stage06A_Standalone_Products`, bottom-centered at local 0,0,0, 360-degree complete)
+    and exports 4 independent GLBs to `frontend/lab-3d-v2/models/products/`!
+    Also re-exports updated tighter-LOD1 `stage06a_island_modules.glb` and saves `stage06a_full_lab.blend`.
+    """
+    t0 = time.time()
+    scene = bpy.context.scene
+
+    # Clean existing standalone products collection if re-running
+    old_col = bpy.data.collections.get("Stage06A_Standalone_Products")
+    if old_col:
+        for o in list(old_col.objects):
+            bpy.data.objects.remove(o, do_unlink=True)
+        bpy.data.collections.remove(old_col)
+    c_prods = bpy.data.collections.new("Stage06A_Standalone_Products")
+    scene.collection.children.link(c_prods)
+
+    M = s5.build_s5_materials()
+    # Clean standalone tempered glass material for student bench 360 viewer (no classroom planar RT dependency!)
+    m_bench_glass = s4a.make_mat(
+        "M_Standalone_BenchGlass", base_color=(0.46, 0.72, 0.70, 1.0),
+        metallic=0.05, roughness=0.04, ior=1.52, coat=1.0, coat_rough=0.015, alpha=0.38, use_alpha_blend=True
+    )
+
+    c_tmp = bpy.data.collections.new("_TmpStandaloneProd")
+    scene.collection.children.link(c_tmp)
+    results = []
+
+    def clear_tmp():
+        for o in list(c_tmp.objects):
+            bpy.data.objects.remove(o, do_unlink=True)
+
+    # 1. `prod_seewo_interactive_panel` (STRICTLY independent of left/right blackboards & rails!)
+    s4c.build_front_teaching_wall(M, c_tmp, None, y_front=0.0)
+    # Keep ONLY Seewo_* components (zero BB_* blackboard frames or sliding green panels!)
+    seewo_objs = [o for o in c_tmp.objects if o.type == "MESH" and o.name.startswith("Seewo_")]
+    bpy.context.view_layer.update()
+    sw_min, sw_max = _collect_bbox_world(seewo_objs)
+    # Place clean rear VESA mounting housing flush against the back (+Y) of the Seewo chassis!
+    tw_root = next((o for o in c_tmp.objects if o.name.startswith("Front_Teaching_Wall")), None)
+    vesa = s4c._add_wn_box(
+        "Seewo_RearVesaPlate", (0.76, 0.016, 0.54), M["seewo_bezel"], c_tmp, None,
+        loc=((sw_min.x + sw_max.x) * 0.5, sw_max.y + 0.006, (sw_min.z + sw_max.z) * 0.5),
+        bevel_w=0.002,
+    )
+    seewo_objs.append(vesa)
+    bpy.context.view_layer.update()
+    results.append(_finalize_standalone_product("prod_seewo_interactive_panel", "seewo_interactive_panel.glb", seewo_objs, c_prods, rot_z_deg=0.0))
+    clear_tmp()
+
+    # 2. `prod_lab_instrument_cabinet` (Complete single-bay standalone cabinet — frame, sliding glass doors, shelves, lower doors, clean back!)
+    s4r2.build_r2_5bay_cabinets(M, c_tmp, None, x_wall=0.0)
+    # Keep ONLY Bay 5 structural furniture (ci==4 -> suffix `_4` or `_4_`), EXCLUDE bins/bottles/trays/glassware!
+    cab_objs = []
+    for o in c_tmp.objects:
+        if o.type != "MESH":
+            continue
+        nm = o.name
+        is_bay5 = ("_4_" in nm) or nm.endswith("_4")
+        is_struct = nm.startswith((
+            "CabCarc_", "CabProp_Shelf", "CabProp_LowPull", "CabProp_AlumPost",
+            "CabProp_TopCap", "CabProp_BotTrack", "CabProp_TopTrack",
+            "CabDoorGlass_", "CabGlassEdge_", "CabProp_GlassPull"
+        ))
+        if is_bay5 and is_struct:
+            cab_objs.append(o)
+    bpy.context.view_layer.update()
+    # Cabinet front faces +X in classroom -> rotate -90 deg around Z so front faces -Y (+Z in glTF/Three.js!)
+    results.append(_finalize_standalone_product("prod_lab_instrument_cabinet", "lab_instrument_cabinet.glb", cab_objs, c_prods, rot_z_deg=-90.0))
+    clear_tmp()
+
+    # 3. `prod_student_lab_bench` (Complete single student lab bench: 12mm glass top, green edge, alum legs, leveling feet, cubby — NO stool/sink/props!)
+    s2.build_student_table("Standalone_Bench", M, c_tmp, None, loc=(0.0, 0.0, 0.0))
+    s4a.upgrade_stage04a_hero_metals(M, c_tmp)
+    bench_objs = []
+    for o in c_tmp.objects:
+        if o.type != "MESH":
+            continue
+        for si, mslot in enumerate(o.data.materials):
+            if mslot and "glass_top" in mslot.name.lower():
+                o.data.materials[si] = m_bench_glass
+        bench_objs.append(o)
+    bpy.context.view_layer.update()
+    results.append(_finalize_standalone_product("prod_student_lab_bench", "student_lab_bench.glb", bench_objs, c_prods, rot_z_deg=0.0))
+    clear_tmp()
+
+    # 4. `prod_teacher_demo_podium` (Complete 360-deg teacher demo podium + integrated sink, gooseneck faucet, console, doors & drawers!)
+    s4c.build_teacher_demo_desk(M, c_tmp, None)
+    podium_objs = [o for o in c_tmp.objects if o.type == "MESH"]
+    bpy.context.view_layer.update()
+    results.append(_finalize_standalone_product("prod_teacher_demo_podium", "teacher_demo_podium.glb", podium_objs, c_prods, rot_z_deg=0.0))
+    clear_tmp()
+
+    bpy.data.collections.remove(c_tmp)
+
+    # Keep standalone products hidden in main classroom viewport/render while preserved cleanly in `.blend`!
+    c_prods.hide_viewport = True
+    c_prods.hide_render = True
+
+    # Validate LOD1 meshes on `Stage06A_Island_Modules` and re-export clean `stage06a_island_modules.glb`!
+    c_mods = bpy.data.collections.get("Stage06A_Island_Modules")
+    if c_mods:
+        c_mods.hide_viewport = False
+        c_mods.hide_render = False
+        for o in list(c_mods.objects):
+            if o.type == "MESH" and "_LOD1__" in o.name:
+                o.data.validate(verbose=False)
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in c_mods.objects:
+            o.select_set(True)
+        bpy.ops.export_scene.gltf(
+            filepath=GLB_MODULES, export_format="GLB", use_selection=True, use_active_scene=True,
+            export_apply=True, export_yup=True, export_normals=True, export_tangents=True,
+            export_texcoords=True, export_materials="EXPORT", export_image_format="AUTO",
+        )
+        c_mods.hide_viewport = True
+        c_mods.hide_render = True
+
+    bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
+    return {
+        "step": "step5_build_and_export_standalone_products",
+        "elapsed_s": round(time.time() - t0, 2),
+        "products": results,
+        "modules_glb_bytes": os.path.getsize(GLB_MODULES),
     }

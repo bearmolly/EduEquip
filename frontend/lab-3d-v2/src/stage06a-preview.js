@@ -20,7 +20,7 @@ const statSize = document.getElementById('stat-size');
 const gpuLine = document.getElementById('gpu-line');
 
 const GLASS_PLANE_Y = 0.780;
-const LOD_DIST_M = 6.0;      // < 6.0m: 100% full high-precision LOD0; >= 6.0m: clean 5x-lighter LOD1!
+const LOD_DIST_M = 3.85;     // < 3.85m: 100% full high-precision LOD0 (foreground/inspected islands); >= 3.85m: crisp LOD1!
 const LAYER_COMMON = 0;      // Visible in BOTH Main & Planar Reflection (walls, ceiling, LEDs, vista, curtains, props)
 const LAYER_MAIN_ONLY = 1;   // Main camera ONLY (floor, cab props/glass, dynamic LOD0/LOD1 islands & stools, contact AO, planar glass)
 const LAYER_REFL_LOD1 = 2;   // Reflection camera ONLY (all 8 upper islands & 32 arms in lightweight LOD1!)
@@ -94,8 +94,8 @@ let lastReflCalls = 0;
 
 function createReflectRT() {
   const dpr = Math.min(window.devicePixelRatio || 1, 1.0);
-  const w = Math.max(256, Math.round(window.innerWidth * dpr * 0.38));
-  const h = Math.max(256, Math.round(window.innerHeight * dpr * 0.38));
+  const w = Math.max(256, Math.round(window.innerWidth * dpr * 0.34));
+  const h = Math.max(256, Math.round(window.innerHeight * dpr * 0.34));
   return new THREE.WebGLRenderTarget(w, h, {
     type: THREE.HalfFloatType,
     minFilter: THREE.LinearFilter,
@@ -761,6 +761,27 @@ function calibrateRoomShell(roomRoot, lightmaps, cabBoroMat, cabDoorShader) {
     });
     node.receiveShadow = nn.includes('Room_Floor_LM');
     node.castShadow = false;
+
+    // Bind standalone product architecture reservation metadata on Room Shell nodes
+    if (nn.includes('Room_Seewo_AGGlass')) {
+      node.userData = { productId: 'prod_seewo_interactive_panel', sellable: true, category: 'interactive_display' };
+    } else if (nn.includes('Room_CabCarcass_LM') || nn.includes('Room_Cab_DoorGlass') || nn.includes('Room_Cab_GlassEdge')) {
+      node.userData = { productId: 'prod_lab_instrument_cabinet', sellable: true, category: 'lab_storage_cabinet' };
+    } else if (nn.includes('Room_CabProps_LM')) {
+      node.userData = {
+        productId: null, sellable: false, category: 'room_architecture',
+        compositeSellableIds: ['prod_lab_instrument_cabinet', 'prod_seewo_interactive_panel', 'prod_teacher_demo_podium'],
+      };
+    } else if (nn.includes('Room_Cab_Glassware')) {
+      node.userData = { productId: null, sellable: false, category: 'tabletop_teaching_props' };
+    } else if (nn.includes('Room_WallsCeil_LM')) {
+      node.userData = {
+        productId: null, sellable: false, category: 'room_architecture',
+        compositeSellableIds: ['prod_seewo_interactive_panel', 'prod_teacher_demo_podium'],
+      };
+    } else {
+      node.userData = { productId: null, sellable: false, category: 'room_architecture' };
+    }
   });
   return { tris: Math.round(tris), verts: Math.round(verts) };
 }
@@ -788,6 +809,7 @@ async function loadStage6A() {
     shell:     './models/stage06a_room_shell.glb',
     mods:      './models/stage06a_island_modules.glb',
     manifest:  './textures/stage06a/layout_manifest.json',
+    products:  './data/stage06a-products.json',
     aoMod:     './textures/stage06a/ao_island_module.png',
     lmFloor:   hasS6Floor ? './textures/stage06a/lm_floor.png'           : './textures/stage05/lm_floor.png',
     lmWalls:   hasS6Walls ? './textures/stage06a/lm_walls_ceiling.png'   : './textures/stage05/lm_walls_ceiling.png',
@@ -798,11 +820,12 @@ async function loadStage6A() {
   const sizes = await Promise.all(Object.values(urls).map(fetchSize));
   const totalBytes = sizes.reduce((a, b) => a + b, 0);
 
-  const [hdrTex, shellGltf, modsGltf, manifest, aoMod, lmFloor, lmWalls, lmCurt, lmCarc, lmProps] = await Promise.all([
+  const [hdrTex, shellGltf, modsGltf, manifest, productRegistry, aoMod, lmFloor, lmWalls, lmCurt, lmCarc, lmProps] = await Promise.all([
     loadHdrAsync(urls.hdr),
     loadGltfAsync(urls.shell),
     loadGltfAsync(urls.mods),
     fetch(urls.manifest).then((r) => r.json()),
+    fetch(urls.products).then((r) => r.json()),
     loadTexOptional(urls.aoMod,   false, 1),
     loadTexOptional(urls.lmFloor, true,  1),
     loadTexOptional(urls.lmWalls, true,  1),
@@ -849,21 +872,43 @@ async function loadStage6A() {
 
   const chromeMats = [];
   const stoolInstMeshes = [];
+  const pickableTargets = [];
   const lodPairs = [];      // { lod0, lod1, entries, useColor, tri0, vert0, tri1, vert1 }
   const staticRecords = []; // { mesh, entries, triPerInst, vertPerInst }
 
-  function makeInst(srcMesh, maxCount, { layer, castShadow = false, useColor = true, isGlassPlanar = false, renderOrder = 0 }) {
+  roomRoot.traverse((n) => { if (n.isMesh) pickableTargets.push(n); });
+
+  function buildModuleUserData(moduleKey, srcName) {
+    if (moduleKey === 'GlassPlanar' || moduleKey === 'IslandLower' || moduleKey === 'IslandUpper') {
+      return {
+        productId: 'prod_student_lab_bench', sellable: true, category: 'student_lab_bench',
+        moduleKey, srcName, instanceIslandIndices: [],
+      };
+    }
+    if (moduleKey === 'LabStool') {
+      return { productId: null, sellable: false, category: 'lab_stool', moduleKey, srcName, instanceIslandIndices: [] };
+    }
+    if (moduleKey.startsWith('Arm_')) {
+      return { productId: null, sellable: false, category: 'fumex_exhaust_arm', moduleKey, srcName, instanceIslandIndices: [] };
+    }
+    return { productId: null, sellable: false, category: 'tabletop_teaching_props', moduleKey, srcName, instanceIslandIndices: [] };
+  }
+
+  function makeInst(srcMesh, maxCount, { layer, castShadow = false, useColor = true, isGlassPlanar = false, renderOrder = 0, moduleKey = '' }) {
     const hasUv1 = Boolean(srcMesh.geometry?.attributes?.uv1);
     const mat = isGlassPlanar
       ? planarGlassMaterial
       : calibrateModuleMaterial(srcMesh.material.clone(), aoMod, hoodShader, deskGlassShader, chromeMats, hasUv1);
     const im = new THREE.InstancedMesh(srcMesh.geometry, mat, Math.max(1, maxCount));
+    im.name = srcMesh.name || moduleKey;
     im.layers.set(layer);
     im.castShadow = castShadow && !mat.transparent;
     im.receiveShadow = false;
     im.renderOrder = renderOrder;
     im.frustumCulled = false;
+    im.userData = buildModuleUserData(moduleKey, srcMesh.name || '');
     group.add(im);
+    if (layer !== LAYER_REFL_LOD1) pickableTargets.push(im);
     const g = srcMesh.geometry;
     const tri = Math.round(g.index ? g.index.count / 3 : g.attributes.position.count / 3);
     const vert = g.attributes.position ? g.attributes.position.count : 0;
@@ -878,10 +923,10 @@ async function loadStage6A() {
       const m1 = list1.find((x) => (x.name.split('__')[1] || '') === matTag) || list1[idx] || m0;
       const isHood = matTag.toLowerCase().includes('hood_clear_pc');
       const r0 = makeInst(m0, entries.length, {
-        layer: LAYER_MAIN_ONLY, castShadow: castShadow && !isHood, useColor: !isHood, renderOrder: isHood ? 4 : 0,
+        layer: LAYER_MAIN_ONLY, castShadow: castShadow && !isHood, useColor: !isHood, renderOrder: isHood ? 4 : 0, moduleKey: key0,
       });
       const r1 = makeInst(m1, entries.length, {
-        layer: LAYER_MAIN_ONLY, castShadow: false, useColor: !isHood, renderOrder: isHood ? 4 : 0,
+        layer: LAYER_MAIN_ONLY, castShadow: false, useColor: !isHood, renderOrder: isHood ? 4 : 0, moduleKey: key0,
       });
       if (isStool) { stoolInstMeshes.push(r0.im, r1.im); }
       lodPairs.push({
@@ -893,7 +938,7 @@ async function loadStage6A() {
       // Dedicated ultra-light LOD1 Reflection Batch (Layer 2 -> Reflection Camera ONLY!)
       if (isUpperRefl) {
         const rr = makeInst(m1, entries.length, {
-          layer: LAYER_REFL_LOD1, castShadow: false, useColor: !isHood, renderOrder: isHood ? 4 : 0,
+          layer: LAYER_REFL_LOD1, castShadow: false, useColor: !isHood, renderOrder: isHood ? 4 : 0, moduleKey: key0,
         });
         entries.forEach((e, i) => {
           rr.im.setMatrixAt(i, e.mat);
@@ -917,9 +962,12 @@ async function loadStage6A() {
 
   if (modBuckets.GlassPlanar[0]) {
     const gp = makeInst(modBuckets.GlassPlanar[0], islandEntries.length, {
-      layer: LAYER_MAIN_ONLY, castShadow: false, useColor: false, isGlassPlanar: true, renderOrder: 2,
+      layer: LAYER_MAIN_ONLY, castShadow: false, useColor: false, isGlassPlanar: true, renderOrder: 2, moduleKey: 'GlassPlanar',
     });
-    islandEntries.forEach((e, i) => gp.im.setMatrixAt(i, e.mat));
+    islandEntries.forEach((e, i) => {
+      gp.im.setMatrixAt(i, e.mat);
+      gp.im.userData.instanceIslandIndices[i] = e.islandIdx;
+    });
     gp.im.instanceMatrix.needsUpdate = true;
     planarGlassInst = gp.im;
     staticRecords.push({ mesh: gp.im, entries: islandEntries, triPerInst: gp.tri, vertPerInst: gp.vert });
@@ -965,10 +1013,11 @@ async function loadStage6A() {
   ]) {
     modBuckets[bkey].forEach((m) => {
       const r = makeInst(m, plist.length, {
-        layer: LAYER_COMMON, castShadow: !isGl, useColor: !isGl, renderOrder: isGl ? 3 : 0,
+        layer: LAYER_COMMON, castShadow: !isGl, useColor: !isGl, renderOrder: isGl ? 3 : 0, moduleKey: bkey,
       });
       plist.forEach((e, i) => {
         r.im.setMatrixAt(i, e.mat);
+        r.im.userData.instanceIslandIndices[i] = e.islandIdx;
         if (!isGl && !r.isShader) r.im.setColorAt(i, e.color);
       });
       r.im.instanceMatrix.needsUpdate = true;
@@ -998,16 +1047,22 @@ async function loadStage6A() {
     const thrSq = LOD_DIST_M * LOD_DIST_M;
     for (const p of lodPairs) {
       let c0 = 0, c1 = 0;
+      const idx0 = p.lod0.userData.instanceIslandIndices;
+      const idx1 = p.lod1.userData.instanceIslandIndices;
+      idx0.length = 0;
+      idx1.length = 0;
       for (let i = 0; i < p.entries.length; i++) {
         const e = p.entries[i];
         if (e.islandIdx >= activeIslands) continue;
         if (e.pos.distanceToSquared(camera.position) < thrSq) {
           p.lod0.setMatrixAt(c0, e.mat);
           if (p.useColor) p.lod0.setColorAt(c0, e.color);
+          idx0[c0] = e.islandIdx;
           c0++;
         } else {
           p.lod1.setMatrixAt(c1, e.mat);
           if (p.useColor) p.lod1.setColorAt(c1, e.color);
+          idx1[c1] = e.islandIdx;
           c1++;
         }
       }
@@ -1062,6 +1117,175 @@ async function loadStage6A() {
   const envChrome = pmrem.fromCubemap(rtChrome.texture).texture;
   rtChrome.dispose();
   chromeMats.forEach((m) => { m.envMap = envChrome; m.needsUpdate = true; });
+
+  // =========================================================================
+  // STANDALONE SELLABLE PRODUCTS PICKER RESERVATION (`window.__labProductPicker`)
+  // Zero per-frame cost (on-demand Raycaster only; NO sales UI / modals!)
+  // =========================================================================
+  const productById = Object.fromEntries(productRegistry.sellableProducts.map((p) => [p.productId, p]));
+  const CAB_BAY_Z = [4.42, 3.568, 2.716, 1.864, 1.012];
+  const raycaster = new THREE.Raycaster();
+  raycaster.layers.set(LAYER_COMMON);
+  raycaster.layers.enable(LAYER_MAIN_ONLY);
+
+  function makeSellableResult(productId, instanceId, hit) {
+    const meta = productById[productId];
+    return {
+      sellable: true,
+      productId,
+      instanceId,
+      category: meta.category,
+      nameZh: meta.nameZh,
+      standaloneGlb: meta.standaloneGlb,
+      hitPoint: [Number(hit.point.x.toFixed(4)), Number(hit.point.y.toFixed(4)), Number(hit.point.z.toFixed(4))],
+      meshName: hit.object.name || '',
+      instanceIndex: hit.instanceId ?? null,
+    };
+  }
+
+  function makeNonSellableResult(category, hit) {
+    return {
+      sellable: false,
+      productId: null,
+      instanceId: null,
+      category,
+      nameZh: null,
+      standaloneGlb: null,
+      hitPoint: [Number(hit.point.x.toFixed(4)), Number(hit.point.y.toFixed(4)), Number(hit.point.z.toFixed(4))],
+      meshName: hit.object.name || '',
+      instanceIndex: hit.instanceId ?? null,
+    };
+  }
+
+  function resolveHit(hit) {
+    if (!hit || !hit.object) return null;
+    const obj = hit.object;
+    const ud = obj.userData || {};
+    const nn = obj.name || '';
+    const p = hit.point;
+
+    // 1. Instanced island/stool/arm/prop modules
+    if (ud.moduleKey) {
+      if (ud.moduleKey === 'GlassPlanar' || ud.moduleKey === 'IslandLower' || ud.moduleKey === 'IslandUpper') {
+        const islandIdx = (hit.instanceId !== undefined && ud.instanceIslandIndices)
+          ? ud.instanceIslandIndices[hit.instanceId]
+          : -1;
+        const isl = manifest.islands[islandIdx];
+        if (isl) {
+          const localX = p.x - isl.tx;
+          if (p.y <= 0.82 && Math.abs(localX) > 0.255) {
+            const side = localX < 0 ? 'L' : 'R';
+            return makeSellableResult('prod_student_lab_bench', `bench_I${islandIdx}_${side}`, hit);
+          }
+          if (p.y > 1.45) return makeNonSellableResult('overhead_vent_box', hit);
+          return makeNonSellableResult('island_sink_and_faucet', hit);
+        }
+      }
+      return makeNonSellableResult(ud.category || 'non_sellable_module', hit);
+    }
+
+    // 2. Room Shell nodes: Seewo (strictly independent of blackboards!), 5-bay Cabinets, Teacher Podium
+    if (nn.includes('Room_Seewo_AGGlass')) {
+      return makeSellableResult('prod_seewo_interactive_panel', 'seewo_front_center', hit);
+    }
+    if (nn.includes('Room_Cab_Glassware')) {
+      return makeNonSellableResult('tabletop_teaching_props', hit);
+    }
+    if (nn.includes('Room_CabCarcass_LM') || nn.includes('Room_CabProps_LM') || nn.includes('Room_Cab_DoorGlass') || nn.includes('Room_Cab_GlassEdge')) {
+      if (p.x <= -4.52 && p.y >= 0.0 && p.y <= 2.10) {
+        let bestIdx = -1, bestDist = 0.426;
+        for (let bi = 0; bi < CAB_BAY_Z.length; bi++) {
+          const d = Math.abs(p.z - CAB_BAY_Z[bi]);
+          if (d < bestDist) { bestDist = d; bestIdx = bi; }
+        }
+        if (bestIdx >= 0) return makeSellableResult('prod_lab_instrument_cabinet', `cabinet_bay_${bestIdx + 1}`, hit);
+      }
+    }
+    if (nn.includes('Room_WallsCeil_LM') || nn.includes('Room_CabProps_LM')) {
+      // Strictly distinguish Seewo center display (|X| <= 1.00) from left/right sliding blackboards (|X| > 1.00)!
+      if (p.z <= -6.40 && p.z >= -6.66 && p.y >= 1.13 && p.y <= 2.34) {
+        if (Math.abs(p.x) <= 1.00) {
+          return makeSellableResult('prod_seewo_interactive_panel', 'seewo_front_center', hit);
+        }
+        if (Math.abs(p.x) <= 2.35) {
+          return makeNonSellableResult('sliding_blackboard', hit);
+        }
+      }
+      // Left/right blackboard frame & rails outside vertical Seewo band
+      if (p.z <= -6.38 && p.z >= -6.68 && Math.abs(p.x) > 1.00 && Math.abs(p.x) <= 2.35 && p.y >= 1.00 && p.y <= 2.48) {
+        return makeNonSellableResult('sliding_blackboard', hit);
+      }
+      // Teacher Demo Podium (complete 360-deg podium + integrated sink/faucet/console)
+      if (p.x >= -1.32 && p.x <= 1.32 && p.y >= 0.0 && p.y <= 1.38 && p.z >= -5.32 && p.z <= -4.30) {
+        return makeSellableResult('prod_teacher_demo_podium', 'teacher_podium_front', hit);
+      }
+    }
+    return makeNonSellableResult(ud.category || 'room_architecture', hit);
+  }
+
+  function pickAtNdc(ndcX, ndcY) {
+    scene.updateMatrixWorld(true);
+    raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
+    const hits = raycaster.intersectObjects(pickableTargets, false);
+    if (!hits.length) return null;
+    return resolveHit(hits[0]);
+  }
+
+  function pickWorldRay(originArr, dirArr) {
+    scene.updateMatrixWorld(true);
+    const orig = new THREE.Vector3(...originArr);
+    const dir = new THREE.Vector3(...dirArr).normalize();
+    raycaster.set(orig, dir);
+    const hits = raycaster.intersectObjects(pickableTargets, false);
+    if (!hits.length) return null;
+    return resolveHit(hits[0]);
+  }
+
+  function listSellableInstances() {
+    const out = [
+      {
+        productId: 'prod_seewo_interactive_panel', instanceId: 'seewo_front_center', sellable: true,
+        nameZh: productById.prod_seewo_interactive_panel.nameZh,
+        standaloneGlb: productById.prod_seewo_interactive_panel.standaloneGlb,
+        worldCenter: [0.0, 1.75, -6.51],
+      },
+      {
+        productId: 'prod_teacher_demo_podium', instanceId: 'teacher_podium_front', sellable: true,
+        nameZh: productById.prod_teacher_demo_podium.nameZh,
+        standaloneGlb: productById.prod_teacher_demo_podium.standaloneGlb,
+        worldCenter: [0.0, 0.55, -4.79],
+      },
+    ];
+    CAB_BAY_Z.forEach((bz, bi) => {
+      out.push({
+        productId: 'prod_lab_instrument_cabinet', instanceId: `cabinet_bay_${bi + 1}`, sellable: true,
+        nameZh: productById.prod_lab_instrument_cabinet.nameZh,
+        standaloneGlb: productById.prod_lab_instrument_cabinet.standaloneGlb,
+        worldCenter: [-4.86, 1.04, bz],
+      });
+    });
+    const offT = manifest.off_t;
+    for (let i = 0; i < Math.min(activeIslands, manifest.islands.length); i++) {
+      const isl = manifest.islands[i];
+      for (const [side, dx] of [['L', -offT], ['R', offT]]) {
+        out.push({
+          productId: 'prod_student_lab_bench', instanceId: `bench_I${isl.index}_${side}`, sellable: true,
+          nameZh: productById.prod_student_lab_bench.nameZh,
+          standaloneGlb: productById.prod_student_lab_bench.standaloneGlb,
+          worldCenter: [Number((isl.tx + dx).toFixed(3)), 0.78, Number(isl.tz.toFixed(3))],
+        });
+      }
+    }
+    return out;
+  }
+
+  window.__labProductPicker = {
+    getRegistry: () => productRegistry,
+    listSellableInstances,
+    resolveHit,
+    pickAtNdc,
+    pickWorldRay,
+  };
 
   return {
     group, envTex, hasS6GI: hasS6Floor && hasS6Walls,

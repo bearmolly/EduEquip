@@ -1,0 +1,262 @@
+{
+  "schemaVersion": "1.0.0",
+  "stage": "stage06a",
+  "description": "EduEquip Lab 3D V2 阶段 6A 独立销售产品架构预留数据注册表（仅登记 4 类独立可售产品，严禁虚构未确认型号、规格与价格字段；本阶段不开发销售卡片与交互界面）",
+  "coordConvention": {
+    "standaloneOrigin": "bottom-center (local X=0, Y=0, bottom flush Z=0 in Blender; Y=0 in Three.js/glTF)",
+    "standaloneForward": "front faces -Y in Blender (+Z in Three.js/glTF)"
+  },
+  "sellableProducts": [
+    {
+      "productId": "prod_seewo_interactive_panel",
+      "nameZh": "希沃交互智能平板",
+      "nameEn": "Seewo Interactive Smart Panel",
+      "sellable": true,
+      "category": "interactive_display",
+      "standaloneGlb": "./models/products/seewo_interactive_panel.glb",
+      "blenderCollection": "Stage06A_Standalone_Products",
+      "blenderRootNode": "prod_seewo_interactive_panel",
+      "sceneInstanceCount": 1,
+      "sceneMapping": {
+        "mode": "room_shell_bounds",
+        "shellMeshPrefixes": ["Room_WallsCeil_LM", "Room_CabProps_LM", "Room_Seewo_AGGlass"],
+        "excludeDescription": "严格独立于左右两侧推拉绿黑板及滑轨（|X| > 1.00m 判定为非独立销售推拉黑板）",
+        "boundsThreeJs": {
+          "x": [-1.00, 1.00],
+          "y": [1.13, 2.34],
+          "z": [-6.64, -6.42]
+        },
+        "instanceIds": ["seewo_front_center"]
+      },
+      "geometryMeta": {
+        "approxDimensionsM": { "width": 1.98, "depth": 0.132, "height": 1.15 },
+        "includes": ["交互液晶显示模组", "AG防眩光玻璃层", "铝镁合金边框与笔槽", "双磁吸触控笔", "背部壁挂VESA支架"],
+        "excludes": ["左右推拉黑板", "黑板铝合金上下滑轨", "讲台", "教室墙体"]
+      },
+      "catalogReserved": {
+        "brand": "希沃 (Seewo)",
+        "modelCode": null,
+        "sku": null,
+        "specifications": null,
+        "unitPriceCny": null,
+        "currency": null,
+        "moq": null,
+        "leadTimeDays": null,
+        "backendProductId": null,
+        "erpItemCode": null,
+        "detailPageUrl": null,
+        "viewer360Preset": {
+          "cameraDistanceM": null,
+          "cameraElevationDeg": null,
+          "autoRotateSpeed": null
+        },
+        "inquiryEnabled": null,
+        "quoteTemplateId": null
+      }
+    },
+    {
+      "productId": "prod_lab_instrument_cabinet",
+      "nameZh": "实验室仪器柜",
+      "nameEn": "Laboratory Instrument Cabinet (Single Bay)",
+      "sellable": true,
+      "category": "lab_storage_cabinet",
+      "standaloneGlb": "./models/products/lab_instrument_cabinet.glb",
+      "blenderCollection": "Stage06A_Standalone_Products",
+      "blenderRootNode": "prod_lab_instrument_cabinet",
+      "sceneInstanceCount": 5,
+      "sceneMapping": {
+        "mode": "room_shell_cabinet_bays",
+        "shellMeshPrefixes": ["Room_CabCarcass_LM", "Room_CabProps_LM", "Room_Cab_DoorGlass", "Room_Cab_GlassEdge"],
+        "bayCenterZThreeJs": [4.42, 3.568, 2.716, 1.864, 1.012],
+        "bayHalfWidthZ": 0.425,
+        "boundsThreeJs": {
+          "x": [-5.10, -4.52],
+          "y": [0.0, 2.10],
+          "z": [0.58, 4.86]
+        },
+        "instanceIds": [
+          "cabinet_bay_1",
+          "cabinet_bay_2",
+          "cabinet_bay_3",
+          "cabinet_bay_4",
+          "cabinet_bay_5"
+        ]
+      },
+      "geometryMeta": {
+        "approxDimensionsM": { "width": 0.842, "depth": 0.442, "height": 2.072 },
+        "includes": ["完整单联铝木结构柜体框架", "上部双层推拉钢化玻璃门及滑轨拉手", "内部可调层板与托架", "下部双开实木门板及不锈钢拉手", "完整独立背板与底座踢脚"],
+        "excludes": ["柜内蓝色试剂盒", "烧杯/烧瓶等玻璃实验耗材", "试剂瓶", "教室墙体与地面"]
+      },
+      "catalogReserved": {
+        "brand": null,
+        "modelCode": null,
+        "sku": null,
+        "specifications": null,
+        "unitPriceCny": null,
+        "currency": null,
+        "moq": null,
+        "leadTimeDays": null,
+        "backendProductId": null,
+        "erpItemCode": null,
+        "detailPageUrl": null,
+        "viewer360Preset": {
+          "cameraDistanceM": null,
+          "cameraElevationDeg": null,
+          "autoRotateSpeed": null
+        },
+        "inquiryEnabled": null,
+        "quoteTemplateId": null
+      }
+    },
+    {
+      "productId": "prod_student_lab_bench",
+      "nameZh": "学生实验台",
+      "nameEn": "Student Chemistry Lab Bench (Single Unit)",
+      "sellable": true,
+      "category": "student_lab_bench",
+      "standaloneGlb": "./models/products/student_lab_bench.glb",
+      "blenderCollection": "Stage06A_Standalone_Products",
+      "blenderRootNode": "prod_student_lab_bench",
+      "sceneInstanceCount": 16,
+      "sceneMapping": {
+        "mode": "instanced_island_split_lr",
+        "instancedModulePrefixes": ["Mod_GlassPlanar", "Mod_IslandLower", "Mod_IslandUpper"],
+        "localXThresholdAbsM": 0.255,
+        "maxWorldYM": 0.82,
+        "splitRule": "localX = hit.x - island.tx; localX < -0.255 => bench_I{idx}_L, localX > +0.255 => bench_I{idx}_R; 中央水槽/水龙头/上方吊装风箱排除为非售配套",
+        "instanceIds": [
+          "bench_I0_L", "bench_I0_R",
+          "bench_I1_L", "bench_I1_R",
+          "bench_I2_L", "bench_I2_R",
+          "bench_I3_L", "bench_I3_R",
+          "bench_I4_L", "bench_I4_R",
+          "bench_I5_L", "bench_I5_R",
+          "bench_I6_L", "bench_I6_R",
+          "bench_I7_L", "bench_I7_R"
+        ]
+      },
+      "geometryMeta": {
+        "approxDimensionsM": { "width": 1.24, "depth": 0.62, "height": 0.78 },
+        "includes": ["12mm钢化透明玻璃台面与翡翠绿磨边", "包边承托芯板与四周护角", "阳极氧化工业铝型材桌腿与加强三角件", "四脚螺纹调节调平地脚", "桌底双格书斗框架"],
+        "excludes": ["实验圆凳", "中间独立环氧水槽台与鹅颈水龙头", "上方吊装风箱与万向吸气臂", "台面铁架台/玻璃器皿等教学器材"]
+      },
+      "catalogReserved": {
+        "brand": null,
+        "modelCode": null,
+        "sku": null,
+        "specifications": null,
+        "unitPriceCny": null,
+        "currency": null,
+        "moq": null,
+        "leadTimeDays": null,
+        "backendProductId": null,
+        "erpItemCode": null,
+        "detailPageUrl": null,
+        "viewer360Preset": {
+          "cameraDistanceM": null,
+          "cameraElevationDeg": null,
+          "autoRotateSpeed": null
+        },
+        "inquiryEnabled": null,
+        "quoteTemplateId": null
+      }
+    },
+    {
+      "productId": "prod_teacher_demo_podium",
+      "nameZh": "教师演示台",
+      "nameEn": "Teacher Chemistry Demonstration Podium",
+      "sellable": true,
+      "category": "teacher_demo_podium",
+      "standaloneGlb": "./models/products/teacher_demo_podium.glb",
+      "blenderCollection": "Stage06A_Standalone_Products",
+      "blenderRootNode": "prod_teacher_demo_podium",
+      "sceneInstanceCount": 1,
+      "sceneMapping": {
+        "mode": "room_shell_bounds",
+        "shellMeshPrefixes": ["Room_WallsCeil_LM", "Room_CabProps_LM"],
+        "boundsThreeJs": {
+          "x": [-1.32, 1.32],
+          "y": [0.0, 1.38],
+          "z": [-5.32, -4.30]
+        },
+        "instanceIds": ["teacher_podium_front"]
+      },
+      "geometryMeta": {
+        "approxDimensionsM": { "width": 2.46, "depth": 0.816, "height": 1.108 },
+        "includes": ["黑色耐蚀理化板台面与防溢挡水沿", "一体化台面小水槽与单联鹅颈水龙头", "多媒体电源中控盒与穿线孔", "前后完整360度柜体、对开门与三层抽屉及拉手", "底部防腐踢脚底座"],
+        "excludes": ["教室地面与墙体", "后方黑板与希沃平板"]
+      },
+      "catalogReserved": {
+        "brand": null,
+        "modelCode": null,
+        "sku": null,
+        "specifications": null,
+        "unitPriceCny": null,
+        "currency": null,
+        "moq": null,
+        "leadTimeDays": null,
+        "backendProductId": null,
+        "erpItemCode": null,
+        "detailPageUrl": null,
+        "viewer360Preset": {
+          "cameraDistanceM": null,
+          "cameraElevationDeg": null,
+          "autoRotateSpeed": null
+        },
+        "inquiryEnabled": null,
+        "quoteTemplateId": null
+      }
+    }
+  ],
+  "nonSellableSceneAssets": [
+    {
+      "category": "lab_stool",
+      "nameZh": "实验圆凳（32张）",
+      "sellable": false,
+      "scenePrefixes": ["Mod_LabStool"],
+      "note": "仅作场景配套展示，不建独立销售入口"
+    },
+    {
+      "category": "fumex_exhaust_arm",
+      "nameZh": "万向抽风吸气臂与集气罩（32套）",
+      "sellable": false,
+      "scenePrefixes": ["Mod_Arm_V0", "Mod_Arm_V1", "Mod_Arm_V2", "Mod_Arm_V3"],
+      "note": "仅作场景配套展示，不建独立销售入口"
+    },
+    {
+      "category": "overhead_vent_box",
+      "nameZh": "吊装梯形风箱与控制面板（8组）",
+      "sellable": false,
+      "scenePrefixes": ["Mod_IslandUpper"],
+      "note": "高度 Y > 1.8m 的上方吊装风箱模块，仅作场景配套展示"
+    },
+    {
+      "category": "island_sink_and_faucet",
+      "nameZh": "岛台中央水槽台与鹅颈水龙头（8组）",
+      "sellable": false,
+      "scenePrefixes": ["Mod_IslandLower", "Mod_IslandUpper"],
+      "note": "岛台中心 |localX| <= 0.255m 或 Y > 0.82m 水龙头部件，仅作场景配套展示"
+    },
+    {
+      "category": "sliding_blackboard",
+      "nameZh": "前墙左右推拉绿黑板（2扇）",
+      "sellable": false,
+      "scenePrefixes": ["Room_WallsCeil_LM"],
+      "note": "严格独立于希沃交互智能平板，点击不可误判为希沃大屏"
+    },
+    {
+      "category": "tabletop_teaching_props",
+      "nameZh": "台面教学实验器材与柜内耗材",
+      "sellable": false,
+      "scenePrefixes": ["Mod_Prop_Retort", "Mod_Prop_Tripod", "Mod_Prop_GlassSet", "Room_Cab_Glassware"],
+      "note": "仅作场景氛围与教学配套展示"
+    },
+    {
+      "category": "room_architecture",
+      "nameZh": "教室建筑硬装（地面/墙体/吊顶/窗户/窗帘/门廊/海报）",
+      "sellable": false,
+      "scenePrefixes": ["Room_Floor_LM", "Room_WallsCeil_LM", "Room_Curtains_LM", "Room_WinGlass", "Room_Door_VisionGlass"],
+      "note": "建筑空间外壳，非售商品"
+    }
+  ]
+}
