@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>EduEquip V2 阶段 6A — 全实验室 8 组高精度设备实例化与 ≥45 FPS 验收</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: "Microsoft YaHei", "PingFang SC", -apple-system, sans-serif;
+      background: #141a22; color: #151e29;
+      user-select: none;
+    }
+    #canvas-host { position: fixed; inset: 0; }
+    #hud-top {
+      position: fixed; top: 12px; left: 14px; right: 14px;
+      display: flex; align-items: flex-start; justify-content: space-between;
+      pointer-events: none; z-index: 20; gap: 10px;
+    }
+    .panel {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.90);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      border-radius: 11px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+      padding: 9px 13px;
+    }
+    .title-bar h1 { font-size: 14px; font-weight: 700; color: #0f172a; }
+    .title-bar p { font-size: 11px; color: #475569; margin-top: 2px; }
+    .badge-stage {
+      display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px;
+      background: #0f766e; color: #fff; font-size: 11px; font-weight: 700; vertical-align: 1px;
+    }
+    .badge-cnt {
+      display: inline-block; margin-left: 5px; padding: 2px 7px; border-radius: 999px;
+      background: #1d4ed8; color: #fff; font-size: 10.5px; font-weight: 700; vertical-align: 1px;
+    }
+    .stats-grid { display: flex; gap: 12px; align-items: center; }
+    .stat-item { display: flex; flex-direction: column; align-items: flex-end; }
+    .stat-label { font-size: 10px; color: #64748b; }
+    .stat-val { font-size: 13px; font-weight: 700; color: #0f172a; font-variant-numeric: tabular-nums; }
+    .stat-val.good { color: #059669; }
+    #gpu-line { font-size: 10.5px; color: #334155; margin-top: 3px; text-align: right; max-width: 460px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #hud-bottom {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 5px;
+      z-index: 20; max-width: calc(100vw - 24px); padding: 7px 10px;
+      overflow-x: auto;
+    }
+    .btn {
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      background: rgba(255, 255, 255, 0.94);
+      color: #1e293b;
+      padding: 5px 8px; border-radius: 8px;
+      font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
+    .btn.active { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
+    .btn.mode.active { background: #0f766e; border-color: #0f766e; color: #ffffff; }
+    .btn.cnt.active { background: #7c3aed; border-color: #7c3aed; color: #ffffff; }
+    .divider { width: 1px; height: 20px; background: rgba(15, 23, 42, 0.14); margin: 0 2px; flex-shrink: 0; }
+    #loading-badge {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.92); color: #fff;
+      padding: 13px 20px; border-radius: 12px; font-size: 13px; z-index: 40;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+    }
+    body.clean-ui #hud-top, body.clean-ui #hud-bottom { display: none !important; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-host"></div>
+  <div id="loading-badge">正在加载阶段 6A 全实验室 8 组高精度 InstancedMesh 场景与统一 OIDN GI...</div>
+
+  <div id="hud-top">
+    <div class="panel title-bar">
+      <h1>
+        EduEquip V2 · 阶段 6A：全实验室 8 组高精度设备实例化
+        <span class="badge-stage" id="mode-badge">阶段 6A 全实例化</span>
+        <span class="badge-cnt" id="cnt-badge">8 组岛台 · 32 凳 · 32 臂</span>
+      </h1>
+      <p>真 InstancedMesh 同材合批 · 16张台面单共享平面反射(Layer剔除) · 清透聚碳酸酯吸气罩 · ACESFilmic · H 无UI</p>
+    </div>
+    <div class="panel">
+      <div class="stats-grid">
+        <div class="stat-item"><span class="stat-label">实时 FPS</span><span class="stat-val good" id="stat-fps">--</span></div>
+        <div class="stat-item"><span class="stat-label">总三角面</span><span class="stat-val" id="stat-tris">--</span></div>
+        <div class="stat-item"><span class="stat-label">总顶点</span><span class="stat-val" id="stat-verts">--</span></div>
+        <div class="stat-item"><span class="stat-label">Draw Calls</span><span class="stat-val" id="stat-calls">--</span></div>
+        <div class="stat-item"><span class="stat-label">总资源</span><span class="stat-val" id="stat-size">--</span></div>
+      </div>
+      <div id="gpu-line">GPU: 检测中...</div>
+    </div>
+  </div>
+
+  <div class="panel" id="hud-bottom">
+    <button class="btn mode active" id="btn-mode-s6a">阶段 6A (全8组)</button>
+    <button class="btn mode" id="btn-mode-s5">阶段 5 (对照)</button>
+    <span class="divider"></span>
+    <button class="btn cnt" data-islands="2">2 组</button>
+    <button class="btn cnt" data-islands="4">4 组</button>
+    <button class="btn cnt active" data-islands="8">8 组</button>
+    <span class="divider"></span>
+    <button class="btn active" data-cam="human_eye">1.6m 中央过道全景</button>
+    <button class="btn" data-cam="ref4_match">图4 同机位</button>
+    <button class="btn" data-cam="podium_to_rear">讲台望向后方</button>
+    <button class="btn" data-cam="window_side">靠窗侧全景</button>
+    <button class="btn" data-cam="former_ph_closeup">原占位岛台近景</button>
+    <span class="divider"></span>
+    <button class="btn" id="btn-clean">隐藏 UI (H)</button>
+  </div>
+
+  <script type="module" src="./src/stage06a-preview.js"></script>
+</body>
+</html>
