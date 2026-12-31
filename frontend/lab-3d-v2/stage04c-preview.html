@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>EduEquip V2 阶段 4C — 教室固定设施精细化、真实窗外校园景深与全室窗光 GI 校准</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: "Microsoft YaHei", "PingFang SC", -apple-system, sans-serif;
+      background: #141a22; color: #151e29;
+      user-select: none;
+    }
+    #canvas-host { position: fixed; inset: 0; }
+    #hud-top {
+      position: fixed; top: 12px; left: 14px; right: 14px;
+      display: flex; align-items: flex-start; justify-content: space-between;
+      pointer-events: none; z-index: 20; gap: 10px;
+    }
+    .panel {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.90);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      border-radius: 11px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+      padding: 9px 13px;
+    }
+    .title-bar h1 { font-size: 14px; font-weight: 700; color: #0f172a; }
+    .title-bar p { font-size: 11px; color: #475569; margin-top: 2px; }
+    .badge-stage {
+      display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px;
+      background: #0f766e; color: #fff; font-size: 11px; font-weight: 700; vertical-align: 1px;
+    }
+    .stats-grid { display: flex; gap: 12px; align-items: center; }
+    .stat-item { display: flex; flex-direction: column; align-items: flex-end; }
+    .stat-label { font-size: 10px; color: #64748b; }
+    .stat-val { font-size: 13px; font-weight: 700; color: #0f172a; font-variant-numeric: tabular-nums; }
+    .stat-val.good { color: #059669; }
+    #gpu-line { font-size: 10.5px; color: #334155; margin-top: 3px; text-align: right; max-width: 440px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #hud-bottom {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 5px;
+      z-index: 20; max-width: calc(100vw - 24px); padding: 7px 10px;
+      overflow-x: auto;
+    }
+    .btn {
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      background: rgba(255, 255, 255, 0.94);
+      color: #1e293b;
+      padding: 5px 9px; border-radius: 8px;
+      font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
+    .btn.active { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
+    .btn.mode.active { background: #0f766e; border-color: #0f766e; color: #ffffff; }
+    .divider { width: 1px; height: 20px; background: rgba(15, 23, 42, 0.14); margin: 0 2px; flex-shrink: 0; }
+    #loading-badge {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.92); color: #fff;
+      padding: 13px 20px; border-radius: 12px; font-size: 13px; z-index: 40;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+    }
+    body.clean-ui #hud-top, body.clean-ui #hud-bottom { display: none !important; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-host"></div>
+  <div id="loading-badge">正在加载阶段 4C 精细固定设施、真实校园景深与 5 套 Cycles GI 光照贴图...</div>
+
+  <div id="hud-top">
+    <div class="panel title-bar">
+      <h1>EduEquip V2 · 阶段 4C：教室固定设施精细化、真实窗景与全室窗光 GI 校准 <span class="badge-stage" id="mode-badge">阶段 4C 精细固定设施 + GI</span></h1>
+      <p>5 联玻璃仪器柜 · 教师演示台 · 双轨推拉黑板与希沃大屏 · 阳光校园实景 · 5 套高密度 UV2 GI · WASD 微调 / H 键无 UI</p>
+    </div>
+    <div class="panel">
+      <div class="stats-grid">
+        <div class="stat-item"><span class="stat-label">实时 FPS</span><span class="stat-val good" id="stat-fps">--</span></div>
+        <div class="stat-item"><span class="stat-label">总三角面</span><span class="stat-val" id="stat-tris">--</span></div>
+        <div class="stat-item"><span class="stat-label">总顶点</span><span class="stat-val" id="stat-verts">--</span></div>
+        <div class="stat-item"><span class="stat-label">Draw Calls</span><span class="stat-val" id="stat-calls">--</span></div>
+        <div class="stat-item"><span class="stat-label">总资源</span><span class="stat-val" id="stat-size">--</span></div>
+      </div>
+      <div id="gpu-line">GPU: 检测中...</div>
+    </div>
+  </div>
+
+  <div class="panel" id="hud-bottom">
+    <button class="btn mode active" id="btn-mode-s4c">阶段 4C (精细设施 + GI)</button>
+    <button class="btn mode" id="btn-mode-s4b">阶段 4B (旧壳体对照)</button>
+    <span class="divider"></span>
+    <button class="btn active" data-cam="human_eye">1.6m 自然人眼</button>
+    <button class="btn" data-cam="cabinet_closeup">5联仪器柜近景</button>
+    <button class="btn" data-cam="podium_closeup">教师演示台近景</button>
+    <button class="btn" data-cam="teaching_wall">教学墙与希沃屏</button>
+    <button class="btn" data-cam="window_side">窗边与校园实景</button>
+    <button class="btn" data-cam="ref4_match">图 4 同机位</button>
+    <span class="divider"></span>
+    <button class="btn" id="btn-clean">隐藏 UI (H)</button>
+  </div>
+
+  <script type="module" src="./src/stage04c-preview.js"></script>
+</body>
+</html>
