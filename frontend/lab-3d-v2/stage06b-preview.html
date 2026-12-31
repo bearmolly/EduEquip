@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <link rel="icon" href="data:," />
+  <title>智慧化学实验室 · 高写实三维展厅 · 教装智选</title>
+  <link rel="stylesheet" href="./stage06b.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="lab-stage" class="lab-stage">
+    <div id="canvas-host" class="canvas-host" tabindex="0" aria-label="智慧化学实验室三维自由漫游画布"></div>
+
+    <!-- Clean Loading State -->
+    <div id="loading-overlay" class="loading-overlay">
+      <div class="loading-card">
+        <div class="loading-spinner"></div>
+        <div id="loading-text">正在加载智慧化学实验室三维场景…</div>
+      </div>
+    </div>
+
+    <!-- Top-Left: Subtle Title & One-Time Dismissible Intro Hint -->
+    <div class="hud-top-left ui-chrome">
+      <div class="scene-badge">
+        <span class="scene-dot"></span>
+        <span>智慧化学实验室</span>
+        <span class="scene-sep">·</span>
+        <span class="scene-sub">三维实景展厅</span>
+      </div>
+      <div id="intro-guide" class="intro-guide">
+        <span>左键拖拽环顾 · 滚轮缩放 · WASD / 点击地面漫步 · 点击设备查看详情</span>
+        <button id="intro-close" class="intro-close" type="button" aria-label="关闭操作引导">✕</button>
+      </div>
+    </div>
+
+    <!-- Top-Right: Restrained Controls (Mode Toggle, Reset View, Local Inquiry, Hide UI) -->
+    <div class="hud-top-right ui-chrome">
+      <div class="mode-switch" role="group" aria-label="浏览模式切换">
+        <button id="btn-mode-free" class="mode-btn active" type="button" aria-pressed="true">自由漫游</button>
+        <button id="btn-mode-tour" class="mode-btn" type="button" aria-pressed="false">自动导览</button>
+      </div>
+      <button id="btn-reset-view" class="top-btn outline-btn" type="button" title="一键恢复初始视角">恢复初始视角</button>
+      <button id="btn-inquiry" class="top-btn inquiry-btn" type="button" aria-expanded="false">
+        <span>询价单</span>
+        <span id="inquiry-badge" class="inquiry-badge">0</span>
+      </button>
+      <button id="btn-hide-ui" class="top-btn outline-btn icon-btn" type="button" title="隐藏 / 显示界面 (H)">H</button>
+    </div>
+
+    <!-- Debug Performance HUD: STRICTLY HIDDEN in formal display mode, ONLY visible when ?debug=1 -->
+    <div id="debug-hud" class="debug-hud" hidden>
+      <div class="dbg-row">
+        <div><span class="dbg-lbl">FPS</span><strong id="dbg-fps" class="dbg-val good">--</strong></div>
+        <div><span class="dbg-lbl">Draw Calls</span><strong id="dbg-calls" class="dbg-val">--</strong></div>
+        <div><span class="dbg-lbl">Refl</span><strong id="dbg-refl" class="dbg-val">--</strong></div>
+        <div><span class="dbg-lbl">Tris</span><strong id="dbg-tris" class="dbg-val">--</strong></div>
+        <div><span class="dbg-lbl">Assets</span><strong id="dbg-size" class="dbg-val">--</strong></div>
+        <div><span class="dbg-lbl">Heap</span><strong id="dbg-mem" class="dbg-val">--</strong></div>
+      </div>
+      <div id="dbg-gpu" class="dbg-gpu">WebGL GPU: 检测中…</div>
+    </div>
+
+    <!-- Restrained Hover Name Tooltip -->
+    <div id="hover-tip" class="hover-tip" hidden></div>
+
+    <!-- Bottom-Center: 5 Quick Viewpoints (Reuses .webTour .wt-stations restrained capsule) -->
+    <nav class="hud-bottom ui-chrome" aria-label="快捷视角切换">
+      <div class="stations-bar" id="stations-bar">
+        <button class="station-btn" type="button" data-view="overview" aria-pressed="true">全景</button>
+        <button class="station-btn" type="button" data-view="student" aria-pressed="false">学生工位</button>
+        <button class="station-btn" type="button" data-view="teacher" aria-pressed="false">教师演示区</button>
+        <button class="station-btn" type="button" data-view="cabinet" aria-pressed="false">仪器柜</button>
+        <button class="station-btn" type="button" data-view="seewo" aria-pressed="false">智慧教学设备</button>
+      </div>
+    </nav>
+
+    <!-- Non-Blocking Floating Layer (pointer-events: none; ZERO fullscreen dark mask!) -->
+    <div id="floating-layer" class="floating-layer">
+
+      <!-- Single Primary Smart-Avoidance Floating Equipment Card -->
+      <aside id="equipment-card" class="edu-card floating-card" hidden role="dialog" aria-labelledby="card-title">
+        <header class="card-head drag-handle" id="card-drag-handle" title="按住标题栏自由拖动">
+          <div class="head-left">
+            <span class="drag-grip" aria-hidden="true">⋮⋮</span>
+            <span id="card-tag" class="tag approved">独立可售</span>
+            <span id="card-head-title" class="head-collapsed-title"></span>
+          </div>
+          <div class="head-tools">
+            <button id="card-collapse" class="head-icon-btn" type="button" title="收起 / 展开">收起</button>
+            <button id="card-relocate" class="head-icon-btn" type="button" title="回到智能避让位">复位</button>
+            <button id="card-close" class="head-icon-btn close" type="button" aria-label="关闭卡片 (Esc)">✕</button>
+          </div>
+        </header>
+
+        <div id="card-body" class="card-body">
+          <!-- Studio Thumbnail (Only for 4 Sellable Products) -->
+          <div id="card-thumb-wrap" class="card-thumb-wrap" hidden>
+            <img id="card-thumb" alt="" draggable="false" />
+            <span id="card-cat-chip" class="thumb-chip">分类</span>
+          </div>
+
+          <div class="card-title-row">
+            <h2 id="card-title" class="card-title">设备名称</h2>
+            <small id="card-instance-sub" class="card-instance-sub"></small>
+          </div>
+
+          <!-- Seewo Dual Entry Highlight Bar (ONLY for prod_seewo_interactive_panel) -->
+          <div id="seewo-dual-bar" class="seewo-dual-bar" hidden>
+            <button id="btn-seewo-info" class="dual-btn active" type="button">产品介绍</button>
+            <button id="btn-seewo-reader" class="dual-btn reader" type="button">课件放大阅读</button>
+          </div>
+
+          <p id="card-summary" class="card-summary"></p>
+
+          <!-- Sellable Product Section -->
+          <div id="sellable-section" hidden>
+            <div class="sec-title">核心功能</div>
+            <ul id="card-functions" class="bullet-list"></ul>
+
+            <dl class="spec-dl">
+              <div><dt>型号</dt><dd id="spec-model">待后台配置</dd></div>
+              <div><dt>参考尺寸</dt><dd id="spec-dims">--</dd></div>
+              <div><dt>规格参数</dt><dd id="spec-detail">待后台配置</dd></div>
+              <div><dt>参考单价</dt><dd id="spec-price">暂未定价</dd></div>
+            </dl>
+
+            <details id="card-more-details" class="more-details">
+              <summary>展开产品详情与后台预留字段</summary>
+              <p id="card-details-text" class="details-p"></p>
+              <div class="reserved-meta" id="card-reserved-meta"></div>
+            </details>
+
+            <div class="card-actions">
+              <button id="btn-open-360" class="btn-primary" type="button">360° 独立查看</button>
+              <button id="btn-add-inquiry" class="btn-outline" type="button">加入询价单</button>
+            </div>
+          </div>
+
+          <!-- Supporting Non-Sellable Equipment Section (ZERO purchase/add buttons!) -->
+          <div id="supporting-section" hidden>
+            <div class="support-block">
+              <div class="sec-title">功能介绍</div>
+              <p id="support-func-text" class="support-p"></p>
+            </div>
+            <div class="support-block">
+              <div class="sec-title">使用说明</div>
+              <p id="support-usage-text" class="support-p"></p>
+            </div>
+            <div class="support-boundary-bar">
+              仅作实验室配套展示，不单独拆售；如需整室配置请联系教装顾问。
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Local Inquiry List Floating Drawer (localStorage Draft) -->
+      <aside id="inquiry-drawer" class="edu-card inquiry-drawer" hidden role="dialog" aria-label="本地询价单">
+        <header class="card-head drag-handle" id="inq-drag-handle" title="按住标题栏自由拖动">
+          <div class="head-left">
+            <span class="drag-grip" aria-hidden="true">⋮⋮</span>
+            <strong class="drawer-title">本地询价单</strong>
+            <span class="tag pending">本地暂存</span>
+          </div>
+          <div class="head-tools">
+            <button id="inq-close" class="head-icon-btn close" type="button" aria-label="关闭询价单">✕</button>
+          </div>
+        </header>
+        <div id="inquiry-body" class="card-body"></div>
+      </aside>
+
+    </div>
+
+    <!-- 360° Standalone Product Studio Overlay (Reuses .webB .modelstage clean bright studio) -->
+    <section id="studio360-overlay" class="studio360-overlay" hidden role="dialog" aria-label="360度独立产品展示空间">
+      <div class="studio360-shell">
+        <header class="studio360-top">
+          <div class="studio360-title-group">
+            <button id="s360-back-lab" class="btn-outline compact" type="button">← 返回实验室原位置</button>
+            <div class="studio360-heading">
+              <span class="tag approved">360° 独立单品展示</span>
+              <h2 id="s360-title">产品名称</h2>
+            </div>
+          </div>
+          <div class="studio360-switcher" id="s360-tabs"></div>
+        </header>
+
+        <div class="studio360-main">
+          <div class="modelstage" id="s360-stage">
+            <div id="s360-loading" class="s360-loading" hidden>正在加载独立单品模型…</div>
+            <div class="model-tag">纯洁棚拍环境 · 拖拽 360° 旋转 · 滚轮/双指缩放</div>
+            <div class="s360-presets" role="group" aria-label="单品快捷视角">
+              <button id="s360-front" type="button">正面</button>
+              <button id="s360-back" type="button">背面</button>
+              <button id="s360-reset" type="button">重置视角</button>
+              <button id="s360-spin" class="auto-spin" type="button" aria-pressed="false">自动旋转</button>
+            </div>
+          </div>
+
+          <aside class="studio360-info">
+            <span id="s360-cat" class="tag">分类</span>
+            <h3 id="s360-name">产品名称</h3>
+            <p id="s360-summary" class="card-summary"></p>
+            <dl class="spec-dl">
+              <div><dt>型号</dt><dd>待后台配置</dd></div>
+              <div><dt>参考尺寸</dt><dd id="s360-dims">--</dd></div>
+              <div><dt>规格参数</dt><dd>待后台配置</dd></div>
+              <div><dt>参考单价</dt><dd>暂未定价</dd></div>
+            </dl>
+            <div class="studio360-cta">
+              <button id="s360-add-inq" class="btn-primary fill" type="button">加入本地询价单</button>
+              <button id="s360-return-bottom" class="btn-outline fill" type="button">返回实验室原机位 (Esc)</button>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seewo HD Courseware Zoomable Reader Overlay -->
+    <section id="reader-overlay" class="reader-overlay" hidden role="dialog" aria-label="希沃课件放大阅读模式">
+      <div class="reader-shell">
+        <header class="reader-top">
+          <div class="reader-title-wrap">
+            <span class="tag">希沃课件高清阅读</span>
+            <h2 id="reader-title">九年级化学（上册）· 氧气的实验室制取与性质</h2>
+          </div>
+          <div class="reader-tools">
+            <div class="reader-nav">
+              <button id="reader-prev" class="btn-outline compact" type="button">上一页</button>
+              <span id="reader-page" class="reader-page">1 / 3</span>
+              <button id="reader-next" class="btn-outline compact" type="button">下一页</button>
+            </div>
+            <div class="reader-zoom">
+              <button id="reader-zoom-out" class="btn-outline compact" type="button" aria-label="缩小">－</button>
+              <span id="reader-zoom-val" class="reader-zoom-val">100%</span>
+              <button id="reader-zoom-in" class="btn-outline compact" type="button" aria-label="放大">＋</button>
+              <button id="reader-zoom-reset" class="btn-outline compact" type="button">复位</button>
+            </div>
+            <button id="reader-close" class="btn-primary compact" type="button">退出阅读 (Esc)</button>
+          </div>
+        </header>
+        <div id="reader-viewport" class="reader-viewport">
+          <div id="reader-stage" class="reader-stage"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clean UI Restore Button (shown only when user pressed H) -->
+    <button id="btn-restore-ui" class="restore-ui-btn" type="button">按 H 恢复界面</button>
+
+    <!-- Notice Toast (Matches frontend/index.html .notice) -->
+    <div id="toast-notice" class="notice" hidden></div>
+  </div>
+
+  <script type="module" src="./src/stage06b/main.js"></script>
+</body>
+</html>

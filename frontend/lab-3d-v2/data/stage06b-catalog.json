@@ -1,0 +1,155 @@
+{
+  "schemaVersion": "1.0.0",
+  "stage": "stage06b",
+  "note": "教装智选智慧化学实验室 V2 阶段 6B 商品与配套设施配置（所有未确认型号、SKU、价格、详细参数字段严格置 null，待后台 CMS 对接）",
+  "sellableProducts": [
+    {
+      "productId": "prod_seewo_interactive_panel",
+      "nameZh": "希沃交互智能平板",
+      "nameEn": "Seewo Interactive Smart Panel",
+      "categoryLabel": "智慧教学设备",
+      "sellable": true,
+      "thumbnail": "./textures/stage06b/thumbs/seewo.png",
+      "standaloneGlb": "./models/products/seewo_interactive_panel.glb",
+      "summary": "面向中学化学课堂的大尺寸交互式智慧教学平板，支持高清实验课件演示、触控批注与多媒体教学，与两侧推拉绿黑板独立分体安装。",
+      "coreFunctions": [
+        "高清化学实验课件与装置图演示",
+        "AG 防眩光钢化玻璃多点触控批注",
+        "双磁吸触控笔与前置快捷笔槽",
+        "独立壁挂结构，不与推拉黑板耦合"
+      ],
+      "detailsText": "整机采用深灰铝镁合金窄边框与防眩光 AG 光学玻璃层，前置对称扬声器与磁吸双笔槽；背部配备标准工业壁挂支架及 VESA 安装位，满足独立 360° 展示与单独采购需求。",
+      "dimensionsM": { "width": 1.98, "depth": 0.132, "height": 1.15 },
+      "hasCoursewareReader": true,
+      "backendReserved": {
+        "cmsProductId": null,
+        "skuCode": null,
+        "modelCode": null,
+        "price": null,
+        "specDetails": null
+      }
+    },
+    {
+      "productId": "prod_lab_instrument_cabinet",
+      "nameZh": "实验室仪器柜",
+      "nameEn": "Laboratory Instrument Cabinet",
+      "categoryLabel": "实验储物柜",
+      "sellable": true,
+      "thumbnail": "./textures/stage06b/thumbs/cabinet.png",
+      "standaloneGlb": "./models/products/lab_instrument_cabinet.glb",
+      "summary": "标准单联铝木结构实验室仪器储物柜，上层双推拉钢化玻璃门便于目视盘点玻璃仪器，下层双开柜门用于分类存放教学用品。",
+      "coreFunctions": [
+        "上层双轨道推拉钢化玻璃门，通透防尘",
+        "内置可调节高度承重层板与铝型材立柱",
+        "下层对开实木门配不锈钢拉手与防潮踢脚",
+        "独立单联完整闭背结构，支持多联并排组合"
+      ],
+      "detailsText": "单联柜体采用耐腐铝型材角柱框架与浅灰白环保柜板，上部配置嵌入式铝合金滑轨与磨边钢化玻璃推拉门，独立背板完整闭合，脱离教室墙体后仍具完整 360° 展示结构。",
+      "dimensionsM": { "width": 0.842, "depth": 0.442, "height": 2.072 },
+      "hasCoursewareReader": false,
+      "backendReserved": {
+        "cmsProductId": null,
+        "skuCode": null,
+        "modelCode": null,
+        "price": null,
+        "specDetails": null
+      }
+    },
+    {
+      "productId": "prod_student_lab_bench",
+      "nameZh": "学生实验台",
+      "nameEn": "Student Chemistry Lab Bench",
+      "categoryLabel": "学生实验工位",
+      "sellable": true,
+      "thumbnail": "./textures/stage06b/thumbs/bench.png",
+      "standaloneGlb": "./models/products/student_lab_bench.glb",
+      "summary": "独立单张双人位学生化学实验台，采用 12mm 加厚钢化玻璃台面、防护包边、工业铝型材桌腿与桌底双格书斗框架（不含实验凳与水槽）。",
+      "coreFunctions": [
+        "12mm 加厚翡翠绿磨边钢化玻璃台面，耐蚀易清洁",
+        "四周黑色防撞包边与圆润护角设计",
+        "阳极氧化工业铝型材立柱与可调平螺纹地脚",
+        "桌底集成双格拉丝书斗框架，收纳课本与文具"
+      ],
+      "detailsText": "单张独立实验台净尺寸约 1.24×0.62×0.78 m，框架由高强度 T 型槽铝型材与加强三角连接件稳固装配，四角带高度微调防滑地脚，适合 2 名学生同台协作实验。",
+      "dimensionsM": { "width": 1.24, "depth": 0.62, "height": 0.78 },
+      "hasCoursewareReader": false,
+      "backendReserved": {
+        "cmsProductId": null,
+        "skuCode": null,
+        "modelCode": null,
+        "price": null,
+        "specDetails": null
+      }
+    },
+    {
+      "productId": "prod_teacher_demo_podium",
+      "nameZh": "教师演示台",
+      "nameEn": "Teacher Demonstration Podium",
+      "categoryLabel": "教师演示设备",
+      "sellable": true,
+      "thumbnail": "./textures/stage06b/thumbs/podium.png",
+      "standaloneGlb": "./models/products/teacher_demo_podium.glb",
+      "summary": "360° 完整独立教师化学演示台，集成黑色耐蚀理化板台面、一体化台面小水槽与鹅颈龙头、多媒体电源中控盒及前后门屉储物空间。",
+      "coreFunctions": [
+        "黑色耐强酸碱实芯理化板台面与防溢挡水沿",
+        "一体化嵌入式演示小水槽与单联鹅颈实验龙头",
+        "台面多媒体电源中控接口盒与理线孔",
+        "前后双面完整柜体：学生侧装饰护板、教师侧容膝位与三层抽屉"
+      ],
+      "detailsText": "演示台整机尺寸约 2.46×0.816×1.108 m，兼顾课堂前方视觉规范与教师操作人体工学，配备左侧演示给排水区、中部多媒体控制与坐姿容膝空间、右侧多层抽屉与对开收纳柜。",
+      "dimensionsM": { "width": 2.46, "depth": 0.816, "height": 1.108 },
+      "hasCoursewareReader": false,
+      "backendReserved": {
+        "cmsProductId": null,
+        "skuCode": null,
+        "modelCode": null,
+        "price": null,
+        "specDetails": null
+      }
+    }
+  ],
+  "supportingEquipment": {
+    "fumex_exhaust_arm": {
+      "nameZh": "万向抽风吸气臂与集气罩",
+      "categoryLabel": "排风配套设施",
+      "sellable": false,
+      "functionIntro": "定向局部抽排化学实验过程中产生的刺激性气体、水蒸气与微粒，采用高透光聚碳酸酯锥形集气罩与阳极氧化铝多关节阻尼支臂，不遮挡实验观察视野。",
+      "usageGuide": "实验加热或酸碱反应前，轻握阻尼关节将透明集气罩下拉至反应容器上方约 15–20 cm；严禁明火直接灼烤罩口边缘；实验结束后静置抽排残气并复位于安全悬停高度。"
+    },
+    "overhead_vent_box": {
+      "nameZh": "吊装梯形供排风箱",
+      "categoryLabel": "顶装机电配套",
+      "sellable": false,
+      "functionIntro": "悬吊于双联岛台正上方的模块化风电集成吊桥，集中汇接 4 支万向吸气臂风道并内置风速 LED 数显监控与安全供电模块，保持地面清爽无明线。",
+      "usageGuide": "开启实验前确认绿色 LED 数显风速处于正常工作区间（约 0.45–0.60 m/s）；遇紧急情况可由教师总控或风箱侧端安全开关即时断电停机。"
+    },
+    "island_sink_and_faucet": {
+      "nameZh": "岛台中央水槽与三联鹅颈龙头",
+      "categoryLabel": "给排水配套设施",
+      "sellable": false,
+      "functionIntro": "位于每组双联学生岛台中央的共享清洗工作站，采用一体化耐蚀黑色环氧树脂水槽与防溅白色三联鹅颈实验室专用水龙头，服务两侧 4 名学生。",
+      "usageGuide": "清洗玻璃器皿时先旋开对应色标水阀轻缓冲淋，避免强酸强碱废液直接倒入下水管道（须分类倒入专用废液回收桶）；实验结束后关闭水阀并清理滤网。"
+    },
+    "lab_stool": {
+      "nameZh": "五脚镀铬实验圆凳",
+      "categoryLabel": "教室配套坐具",
+      "sellable": false,
+      "functionIntro": "化学实验室学生工位配套坐具，采用镜面镀铬五星底座、防滑耐磨地垫与耐腐防静电圆形凳面，全室共配置 32 张与 8 组双联岛台配套使用。",
+      "usageGuide": "实验操作时保持平稳坐姿，禁止摇晃倾倒或踩踏脚环；分组操作需站立观察加热反应时可将圆凳轻推收纳至台下，保持中央与横向过道畅通。"
+    },
+    "sliding_blackboard": {
+      "nameZh": "前墙左右推拉绿黑板",
+      "categoryLabel": "板书配套设施",
+      "sellable": false,
+      "functionIntro": "安装于希沃交互智能平板左右两侧铝合金静音滑轨上的亚光防眩光教学绿黑板，用于书写化学方程式、实验注意事项与分组记录，与希沃平板严格独立分体。",
+      "usageGuide": "手扶黑板侧框平稳推拉，勿剧烈撞击两侧限位块；如需观看希沃大屏高清课件，请直接点击中央希沃交互智能平板进入「课件放大阅读」模式。"
+    },
+    "tabletop_teaching_props": {
+      "nameZh": "实验教学器材与玻璃器皿",
+      "categoryLabel": "教学陈设器材",
+      "sellable": false,
+      "functionIntro": "包含铸铁蓝底铁架台、黑色三脚架与编织陶土网、高硼硅烧杯/锥形瓶以及仪器柜内 5S 蓝色器材盒，用于展示真实化学实验课堂陈设状态。",
+      "usageGuide": "加热玻璃器皿须垫放陶土网均匀受热，铁架台夹持试管应松紧适中；实验完毕待器材冷却洗净后，按 5S 标签分类归位至靠窗仪器柜。"
+    }
+  }
+}
