@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>教装智选 · 人工智能实验室 3D 展厅（阶段 1 灰模与尺度预览）</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: "Microsoft YaHei", "PingFang SC", -apple-system, sans-serif;
+      background: #cfd6df; color: #0f172a;
+      user-select: none;
+    }
+    #canvas-host { position: fixed; inset: 0; cursor: grab; }
+    #canvas-host:active { cursor: grabbing; }
+
+    #hud-top {
+      position: fixed; top: 14px; left: 16px; right: 16px;
+      display: flex; align-items: flex-start; justify-content: space-between;
+      pointer-events: none; z-index: 20; gap: 12px;
+    }
+    .panel {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.90);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
+      padding: 10px 14px;
+    }
+    .title-bar h1 { font-size: 15px; font-weight: 800; color: #0f172a; letter-spacing: 0.2px; }
+    .title-bar p { font-size: 11.5px; color: #475569; margin-top: 3px; }
+    .mode-pill {
+      display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px;
+      background: #dbeafe; color: #1d4ed8; font-size: 11px; font-weight: 700; vertical-align: middle;
+    }
+    .mode-pill.orbit { background: #dcfce7; color: #047857; }
+
+    .stats-grid { display: flex; gap: 14px; align-items: center; font-size: 12px; }
+    .stat-item { display: flex; flex-direction: column; align-items: flex-end; }
+    .stat-label { font-size: 10.5px; color: #64748b; }
+    .stat-val { font-size: 13.5px; font-weight: 700; color: #0f172a; font-variant-numeric: tabular-nums; }
+    .stat-val.good { color: #059669; }
+
+    #hud-bottom {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 7px;
+      z-index: 20; max-width: calc(100vw - 24px); padding: 8px 12px;
+    }
+    .btn-row {
+      display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 5px;
+    }
+    .btn {
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      background: rgba(255, 255, 255, 0.96);
+      color: #1e293b;
+      padding: 5px 9px; border-radius: 7px;
+      font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .btn:hover { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
+    .btn.active { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
+    .btn.toggle-on { background: #0f766e; border-color: #0f766e; color: #ffffff; }
+    .btn.col-btn.active { background: #0284c7; border-color: #0284c7; color: #ffffff; }
+    .divider { width: 1px; height: 20px; background: rgba(15, 23, 42, 0.16); margin: 0 3px; }
+
+    #hint-pill {
+      position: fixed; bottom: 98px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.72); color: #f8fafc;
+      padding: 4px 14px; border-radius: 999px; font-size: 11px;
+      pointer-events: none; z-index: 15; white-space: nowrap;
+    }
+    #loading-badge {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.90); color: #fff;
+      padding: 14px 22px; border-radius: 12px; font-size: 13.5px; z-index: 40;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+    }
+    body.clean-ui #hud-top, body.clean-ui #hud-bottom, body.clean-ui #hint-pill { display: none !important; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../lab-3d-v2/vendor/three/build/three.module.js",
+        "three/addons/": "../lab-3d-v2/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-host"></div>
+  <div id="loading-badge">正在加载人工智能实验室 阶段 1 灰模 GLB（14.0 × 21.0 × 4.2 m）...</div>
+
+  <div id="hud-top">
+    <div class="panel title-bar">
+      <h1>
+        教装智选 · 人工智能实验室 3D 展厅（阶段 1 空间灰模）
+        <span class="mode-pill" id="mode-badge">第一人称漫游 1.60m</span>
+      </h1>
+      <p>14.0 × 21.0 × 4.2 m 真实米制 · 4 岛台 24 工位 · 全主通道拉椅净宽 ≥ 1.20 m · 复用 6B-R1 第一人称四向直觉漫游与室内防穿墙碰撞</p>
+    </div>
+    <div class="panel stats-grid" id="stats-panel">
+      <div class="stat-item"><span class="stat-label">实时 FPS</span><span class="stat-val good" id="stat-fps">--</span></div>
+      <div class="stat-item"><span class="stat-label">总三角面</span><span class="stat-val" id="stat-tris">--</span></div>
+      <div class="stat-item"><span class="stat-label">Draw Calls</span><span class="stat-val" id="stat-calls">--</span></div>
+      <div class="stat-item"><span class="stat-label">立柱方案</span><span class="stat-val" id="stat-col">Ø0.60m</span></div>
+      <div class="stat-item"><span class="stat-label">视角 FOV</span><span class="stat-val" id="stat-fov">46°</span></div>
+    </div>
+  </div>
+
+  <div id="hint-pill">左键拖拽原地环顾（上→上 / 下→下 / 左→左 / 右→右） · WASD 平滑行走（室内碰撞防穿墙） · 滚轮纯 FOV 缩放 · 俯视机位支持 360° 自由轨道 · H 隐藏界面</div>
+
+  <div class="panel" id="hud-bottom">
+    <div class="btn-row">
+      <button class="btn" data-cam="01_top">01 正俯视</button>
+      <button class="btn" data-cam="02_iso">02 45°斜俯视</button>
+      <button class="btn active" data-cam="03_entrance">03 入口望大屏</button>
+      <button class="btn" data-cam="04_podium">04 教师台回望</button>
+      <button class="btn" data-cam="05_student">05 学生坐姿</button>
+      <button class="btn" data-cam="06_islands">06 岛台之间</button>
+      <button class="btn" data-cam="07_sandboxes">07 沙盘展示区</button>
+      <button class="btn" data-cam="08_upward">08 仰视灯环</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn toggle-on" id="btn-ceiling">吊顶：显示 (C)</button>
+      <button class="btn" id="btn-humans">1.70m 人体标尺：隐藏 (P)</button>
+      <span class="divider"></span>
+      <button class="btn col-btn active" id="btn-col-060">立柱 Ø0.60m（推荐）</button>
+      <button class="btn col-btn" id="btn-col-085">立柱 Ø0.85m（对比）</button>
+      <span class="divider"></span>
+      <button class="btn" id="btn-clean">隐藏界面 (H)</button>
+    </div>
+  </div>
+
+  <script type="module" src="./src/stage01-preview.js"></script>
+</body>
+</html>
