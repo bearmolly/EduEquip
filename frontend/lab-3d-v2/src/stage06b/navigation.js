@@ -171,7 +171,8 @@ export function createNavigation(engine, collision, { onViewChanged = () => {}, 
 
     const sens = e.pointerType === 'touch' ? LOOK_SENS_TOUCH : LOOK_SENS_MOUSE;
     targetYaw += dx * sens;
-    targetPitch = THREE.MathUtils.clamp(targetPitch + dy * sens, MIN_PITCH_RAD, MAX_PITCH_RAD);
+    // Mouse/touch drag UP (dy < 0) looks UP (pitch -> +35°); drag DOWN (dy > 0) looks DOWN (pitch -> -55°)
+    targetPitch = THREE.MathUtils.clamp(targetPitch - dy * sens, MIN_PITCH_RAD, MAX_PITCH_RAD);
 
     if (focusAnchorPose && (Math.abs(shortestAngleDelta(focusAnchorPose.yaw, targetYaw)) > 0.20 || Math.abs(focusAnchorPose.pitch - targetPitch) > 0.16)) {
       userMovedDuringFocus = true;
