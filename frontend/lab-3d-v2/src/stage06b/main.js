@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createLabSceneEngine } from './engine.js';
+import { createCollisionSystem } from './collision.js';
 import { createNavigation } from './navigation.js';
 import { createPicker } from './picking.js';
 import { createFloatingCard } from './floating-card.js';
@@ -75,7 +76,14 @@ async function bootstrap() {
   dbgGpu.textContent = 'WebGL GPU: ' + engine.getGpuName();
   dbgSize.textContent = (engine.getTotalBytes() / (1024 * 1024)).toFixed(2) + ' MB';
 
-  const nav = createNavigation(engine, {
+  const collision = createCollisionSystem({
+    roomRoot: engine.roomRoot,
+    islandLowerGeos: engine.islandLowerGeos,
+    stoolGeos: engine.stoolGeos,
+    manifest: engine.manifest,
+  });
+
+  const nav = createNavigation(engine, collision, {
     onViewChanged: (key) => {
       stationBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === key)));
     },
@@ -305,6 +313,7 @@ async function bootstrap() {
 
   // Public E2E verification & inspection handle
   window.__STAGE06B_APP__ = {
+    collision,
     nav,
     picker,
     floatingCard,
@@ -314,6 +323,7 @@ async function bootstrap() {
     selectEquipment,
     setCleanUi,
     dismissIntroGuide,
+    getCanvas: () => engine.renderer.domElement,
     triggerHoverAtRay: (orig, dir, screenX = 640, screenY = 420) => {
       const hit = picker.pickWorldRay(orig, dir);
       if (hit && hit.clickable) {

@@ -44,19 +44,22 @@ export function createPicker(engine) {
     if (productId === 'prod_seewo_interactive_panel') {
       instanceLabel = '前墙中央教学大屏（独立于两侧推拉黑板）';
       worldCenter = [0.0, 1.74, -6.51];
-      focusPose = { pos: [0.00, 1.72, -3.45], target: [0.00, 1.74, -6.51], fov: 42 };
+      focusPose = { pos: [0.00, 1.60, -3.55], target: [0.00, 1.72, -6.51], fov: 44 };
       highlightBox = { center: [0.0, 1.75, -6.52], size: [2.02, 1.18, 0.16] };
     } else if (productId === 'prod_teacher_demo_podium') {
       instanceLabel = '前排讲台演示区';
       worldCenter = [0.0, 0.56, -4.79];
-      focusPose = { pos: [1.35, 1.48, -2.52], target: [0.00, 0.68, -4.79], fov: 44 };
+      focusPose = { pos: [0.45, 1.60, -2.95], target: [0.00, 0.80, -4.79], fov: 46 };
       highlightBox = { center: [0.0, 0.56, -4.79], size: [2.50, 1.14, 0.86] };
     } else if (productId === 'prod_lab_instrument_cabinet') {
       const bayNum = Number(instanceId.split('_').pop() || 3);
       const bz = CAB_BAY_Z[Math.max(0, Math.min(4, bayNum - 1))];
       instanceLabel = `靠窗第 ${bayNum} 联仪器柜 (${instanceId})`;
       worldCenter = [-4.86, 1.04, bz];
-      focusPose = { pos: [-2.42, 1.32, bz], target: [-4.86, 1.06, bz], fov: 45 };
+      // Stand safely in wide left/rear corridor looking cleanly at the chosen cabinet bay
+      const standX = bz > 3.1 ? -3.35 : -4.20;
+      const standZ = bz > 3.1 ? Math.min(4.45, bz + 0.35) : Math.min(4.35, bz + 0.55);
+      focusPose = { pos: [standX, 1.60, standZ], target: [-4.86, 1.15, bz], fov: 46 };
       highlightBox = { center: [-4.87, 1.04, bz], size: [0.46, 2.08, 0.85] };
     } else if (productId === 'prod_student_lab_bench') {
       const m = /^bench_I(\d+)_([LR])$/.exec(instanceId);
@@ -69,7 +72,10 @@ export function createPicker(engine) {
       const col = idx % 2 === 0 ? '右侧列' : '靠窗列';
       instanceLabel = `第 ${row} 排${col} · ${side === 'L' ? '左工位' : '右工位'} (${instanceId})`;
       worldCenter = [bx, 0.52, bz];
-      focusPose = { pos: [bx + (bx < 0 ? 0.68 : -0.68), 1.38, bz + 1.48], target: [bx, 0.74, bz], fov: 42 };
+      // Stand safely in the central aisle or side corridor facing the selected bench cleanly!
+      const standX = Math.abs(bx) < 2.2 ? 0.0 : (bx < 0 ? -4.20 : 4.25);
+      const standZ = bz + 0.95;
+      focusPose = { pos: [standX, 1.60, standZ], target: [bx, 0.78, bz], fov: 45 };
       highlightBox = { center: [bx, 0.40, bz], size: [1.26, 0.80, 0.65] };
     }
 
@@ -112,10 +118,11 @@ export function createPicker(engine) {
     const sz = boxSizes[categoryKey] || [0.5, 0.5, 0.5];
     const hCenter = extra.highlightCenter || [p.x, categoryKey === 'lab_stool' ? 0.25 : p.y, p.z];
 
+    const standX = Math.abs(p.x) < 2.1 ? 0.0 : (p.x < 0 ? -4.20 : 4.25);
     const camPos = extra.focusPose?.pos || [
-      THREE.MathUtils.clamp(p.x + (p.x < 0 ? 0.95 : -0.95), -4.1, 4.4),
-      THREE.MathUtils.clamp(Math.max(1.08, p.y + 0.34), 1.05, 1.78),
-      THREE.MathUtils.clamp(p.z + 1.48, -5.6, 5.1),
+      standX,
+      1.60,
+      THREE.MathUtils.clamp(p.z + 1.15, -5.8, 4.6),
     ];
 
     return {

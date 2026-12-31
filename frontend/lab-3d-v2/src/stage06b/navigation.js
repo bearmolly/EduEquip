@@ -1,67 +1,56 @@
 import * as THREE from 'three';
 import { LAYER_MAIN_ONLY } from './engine.js';
 
+export const EYE_HEIGHT = 1.60;
+export const MIN_PITCH_RAD = THREE.MathUtils.degToRad(-55);
+export const MAX_PITCH_RAD = THREE.MathUtils.degToRad(35);
+export const MIN_FOV = 35;
+export const MAX_FOV = 60;
+export const DEFAULT_FOV = 46;
+
+// All 5 quick viewpoints strictly verified inside walkable safe zone (>=0.50m from walls, >=0.30m from obstacles, Y=1.60m)
 export const QUICK_VIEWS = {
-  overview: { label: '全景',         pos: [ 0.24, 1.60,  4.42], target: [-0.22, 1.28, -6.20], fov: 44.0 },
-  student:  { label: '学生工位',     pos: [-0.36, 1.44,  2.36], target: [-2.26, 0.88,  0.68], fov: 40.0 },
-  teacher:  { label: '教师演示区',   pos: [ 1.32, 1.50, -2.55], target: [ 0.00, 0.72, -4.82], fov: 44.0 },
-  cabinet:  { label: '仪器柜',       pos: [-2.28, 1.48,  2.72], target: [-4.86, 1.12,  2.72], fov: 46.0 },
-  seewo:    { label: '智慧教学设备', pos: [ 0.00, 1.72, -3.45], target: [ 0.00, 1.74, -6.51], fov: 42.0 },
+  overview: { label: '全景',         pos: [ 0.00, EYE_HEIGHT,  4.35], lookAt: [ 0.00, 1.32, -6.20], fov: 46.0 },
+  student:  { label: '学生工位',     pos: [ 0.00, EYE_HEIGHT,  1.60], lookAt: [-2.26, 0.86,  0.76], fov: 45.0 },
+  teacher:  { label: '教师演示区',   pos: [ 0.45, EYE_HEIGHT, -2.95], lookAt: [ 0.00, 0.82, -4.79], fov: 46.0 },
+  cabinet:  { label: '仪器柜',       pos: [-3.25, EYE_HEIGHT,  4.20], lookAt: [-4.86, 1.24,  2.30], fov: 46.0 },
+  seewo:    { label: '智慧教学设备', pos: [ 0.00, EYE_HEIGHT, -3.55], lookAt: [ 0.00, 1.72, -6.51], fov: 44.0 },
 };
 
-// Smooth architectural auto-tour keyframes inside walkable aisle
+// Auto-tour waypoints inside verified walkable aisles (all legs A*-checked!)
 const AUTO_TOUR_WAYPOINTS = [
-  { pos: [ 0.24, 1.60,  4.42], target: [-0.20, 1.28, -6.00] },
-  { pos: [ 0.05, 1.56,  1.60], target: [-2.20, 0.92,  0.55] },
-  { pos: [-0.10, 1.56, -1.65], target: [-4.60, 1.12,  1.60] },
-  { pos: [ 0.45, 1.58, -2.85], target: [ 0.00, 1.25, -5.60] },
-  { pos: [ 0.30, 1.56, -0.40], target: [ 2.26, 0.92, -0.95] },
-  { pos: [ 0.24, 1.60,  4.42], target: [-0.20, 1.28, -6.00] },
+  { pos: [ 0.00, EYE_HEIGHT,  4.35], lookAt: [ 0.00, 1.32, -6.20] },
+  { pos: [ 0.00, EYE_HEIGHT,  1.40], lookAt: [-2.26, 0.90,  0.76] },
+  { pos: [ 0.00, EYE_HEIGHT, -3.20], lookAt: [ 0.00, 1.30, -5.80] },
+  { pos: [ 4.28, EYE_HEIGHT, -3.20], lookAt: [ 2.20, 0.95, -0.76] },
+  { pos: [ 4.28, EYE_HEIGHT,  3.80], lookAt: [ 0.00, 1.20, -1.50] },
+  { pos: [-3.25, EYE_HEIGHT,  4.15], lookAt: [-4.86, 1.22,  2.30] },
+  { pos: [ 0.00, EYE_HEIGHT,  4.35], lookAt: [ 0.00, 1.32, -6.20] },
 ];
 
-const ROOM_BOUNDS = { minX: -4.38, maxX: 4.74, minZ: -6.02, maxZ: 5.42, minY: 0.62, maxY: 2.75 };
+function yawPitchFromLook(fromPos, lookAtPos) {
+  const dx = lookAtPos[0] - fromPos[0];
+  const dy = lookAtPos[1] - fromPos[1];
+  const dz = lookAtPos[2] - fromPos[2];
+  const horiz = Math.max(1e-5, Math.hypot(dx, dz));
+  // Three.js camera looks down -Z at yaw=0: forward = (-sin(yaw), 0, -cos(yaw))
+  const yaw = Math.atan2(-dx, -dz);
+  const pitch = THREE.MathUtils.clamp(Math.atan2(dy, horiz), MIN_PITCH_RAD, MAX_PITCH_RAD);
+  return { yaw, pitch };
+}
 
-export function createNavigation(engine, { onViewChanged = () => {}, onModeChanged = () => {}, onFirstInteract = () => {} } = {}) {
-  const { scene, camera, controls, manifest } = engine;
+function shortestAngleDelta(from, to) {
+  let d = (to - from) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
 
-  // Solid indoor AABB collision obstacles: teacher podium + all 8 double-bench islands
-  const obstacles = [
-    { name: 'teacher_podium', minX: -1.44, maxX: 1.44, minZ: -5.36, maxZ: -4.22 },
-  ];
-  for (const isl of manifest.islands) {
-    obstacles.push({
-      name: `island_${isl.index}`,
-      minX: isl.tx - 1.64,
-      maxX: isl.tx + 1.64,
-      minZ: isl.tz - 0.44,
-      maxZ: isl.tz + 0.44,
-    });
-  }
+export function createNavigation(engine, collision, { onViewChanged = () => {}, onModeChanged = () => {}, onFirstInteract = () => {} } = {}) {
+  const { scene, camera, renderer } = engine;
+  const dom = renderer.domElement;
 
-  function clampInsideRoom(pos, includeFurniture = true) {
-    pos.x = THREE.MathUtils.clamp(pos.x, ROOM_BOUNDS.minX, ROOM_BOUNDS.maxX);
-    pos.z = THREE.MathUtils.clamp(pos.z, ROOM_BOUNDS.minZ, ROOM_BOUNDS.maxZ);
-    pos.y = THREE.MathUtils.clamp(pos.y, ROOM_BOUNDS.minY, ROOM_BOUNDS.maxY);
-
-    if (includeFurniture && pos.y < 1.95) {
-      for (const box of obstacles) {
-        if (pos.x > box.minX && pos.x < box.maxX && pos.z > box.minZ && pos.z < box.maxZ) {
-          const dL = Math.abs(pos.x - box.minX);
-          const dR = Math.abs(box.maxX - pos.x);
-          const dF = Math.abs(pos.z - box.minZ);
-          const dB = Math.abs(box.maxZ - pos.z);
-          const m = Math.min(dL, dR, dF, dB);
-          if (m === dL) pos.x = box.minX;
-          else if (m === dR) pos.x = box.maxX;
-          else if (m === dF) pos.z = box.minZ;
-          else pos.z = box.maxZ;
-        }
-      }
-    }
-    return pos;
-  }
-
-  // Restrained floor walk ring indicator
+  // Restrained floor click target ring
   const ringGeo = new THREE.RingGeometry(0.10, 0.145, 32);
   const ringMat = new THREE.MeshBasicMaterial({ color: 0x215de5, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false });
   const walkRing = new THREE.Mesh(ringGeo, ringMat);
@@ -72,32 +61,53 @@ export function createNavigation(engine, { onViewChanged = () => {}, onModeChang
   walkRing.visible = false;
   scene.add(walkRing);
 
+  // First-person state (camera.position.y ALWAYS locked at EYE_HEIGHT = 1.60m!)
+  let yaw = 0;
+  let pitch = 0;
+  let targetYaw = 0;
+  let targetPitch = 0;
+  let targetFov = DEFAULT_FOV;
   let mode = 'free'; // 'free' | 'auto'
-  let tourTime = 0;
-  let anim = null;
-  let ringPhase = 0;
   let activeViewKey = 'overview';
 
-  // Smooth WASD velocity (acceleration + deceleration!)
-  const keys = new Set();
-  const velocity = new THREE.Vector3();
-  const MAX_SPEED = 2.05;
-  const ACCEL = 9.5;
-  const DECEL = 8.0;
+  // Path-following animation state (collision enforced EVERY single frame!)
+  let pathAnim = null;
+  let ringPhase = 0;
+  let autoTourLeg = 0;
 
-  // Smart pre-focus camera memory for Esc / close restore
+  // Smooth WASD velocity (acceleration + deceleration, NO Q/E!)
+  const keys = new Set();
+  const velX = { v: 0 }, velZ = { v: 0 };
+  const MAX_SPEED = 2.10;
+  const ACCEL = 10.0;
+  const DECEL = 8.5;
+
+  // Pre-focus camera pose memory for Esc / close restore
   let savedPreFocusPose = null;
   let focusAnchorPose = null;
   let userMovedDuringFocus = false;
+
+  // Recorded A* detour history for verification & collision map plotting
+  const recordedPaths = [];
+
+  function applyCameraTransform() {
+    camera.position.y = EYE_HEIGHT;
+    pitch = THREE.MathUtils.clamp(pitch, MIN_PITCH_RAD, MAX_PITCH_RAD);
+    camera.rotation.set(pitch, yaw, 0, 'YXZ');
+  }
 
   function setMode(nextMode) {
     if (mode === nextMode) return;
     mode = nextMode;
     if (mode === 'auto') {
-      anim = null;
-      velocity.set(0, 0, 0);
+      pathAnim = null;
+      velX.v = 0; velZ.v = 0;
       activeViewKey = '';
       onViewChanged('');
+      autoTourLeg = 0;
+      startNextAutoTourLeg();
+    } else {
+      pathAnim = null;
     }
     onModeChanged(mode);
   }
@@ -107,30 +117,159 @@ export function createNavigation(engine, { onViewChanged = () => {}, onModeChang
     onFirstInteract();
   }
 
-  controls.addEventListener('start', () => {
-    anim = null;
-    interruptAutoTour();
-  });
+  // =========================================================================
+  // FIRST-PERSON IN-PLACE LOOK (Mouse Left-Drag / 1-Finger Touch)
+  // STRICTLY changes yaw/pitch ONLY — NEVER changes camera.position (X,Y,Z)!
+  // =========================================================================
+  const activeTouches = new Map();
+  let lookDragId = null;
+  let lastLookX = 0, lastLookY = 0;
+  let lastPinchDist = null;
+  const LOOK_SENS_MOUSE = 0.0032;
+  const LOOK_SENS_TOUCH = 0.0044;
 
-  controls.addEventListener('change', () => {
-    clampInsideRoom(camera.position, !anim);
-    if (focusAnchorPose && !anim) {
-      if (camera.position.distanceTo(focusAnchorPose.pos) > 0.22 || controls.target.distanceTo(focusAnchorPose.target) > 0.22) {
-        userMovedDuringFocus = true;
-      }
+  dom.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activeTouches.size === 1) {
+      lookDragId = e.pointerId;
+      lastLookX = e.clientX;
+      lastLookY = e.clientY;
+      lastPinchDist = null;
+    } else if (activeTouches.size === 2) {
+      lookDragId = null;
+      const pts = Array.from(activeTouches.values());
+      lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
     }
   });
 
-  function startTransition(posArr, targetArr, fov = 44.0, dur = 0.56, onDone = null) {
-    const endPos = clampInsideRoom(new THREE.Vector3(...posArr));
-    const endTarget = new THREE.Vector3(...targetArr);
-    anim = {
-      t: 0, dur: Math.max(0.18, dur),
-      p0: camera.position.clone(), p1: endPos,
-      t0: controls.target.clone(), t1: endTarget,
-      f0: camera.fov, f1: fov,
+  dom.addEventListener('pointermove', (e) => {
+    if (!activeTouches.has(e.pointerId)) return;
+    activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    // 2-finger pinch -> Pure FOV zoom ONLY (NEVER moves camera!)
+    if (activeTouches.size === 2) {
+      const pts = Array.from(activeTouches.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (lastPinchDist !== null) {
+        const delta = (lastPinchDist - dist) * 0.08;
+        adjustFov(delta);
+      }
+      lastPinchDist = dist;
+      return;
+    }
+
+    if (e.pointerId !== lookDragId) return;
+    const dx = e.clientX - lastLookX;
+    const dy = e.clientY - lastLookY;
+    lastLookX = e.clientX;
+    lastLookY = e.clientY;
+    if (Math.abs(dx) + Math.abs(dy) < 0.5) return;
+
+    pathAnim = null;
+    interruptAutoTour();
+
+    const sens = e.pointerType === 'touch' ? LOOK_SENS_TOUCH : LOOK_SENS_MOUSE;
+    targetYaw += dx * sens;
+    targetPitch = THREE.MathUtils.clamp(targetPitch + dy * sens, MIN_PITCH_RAD, MAX_PITCH_RAD);
+
+    if (focusAnchorPose && (Math.abs(shortestAngleDelta(focusAnchorPose.yaw, targetYaw)) > 0.20 || Math.abs(focusAnchorPose.pitch - targetPitch) > 0.16)) {
+      userMovedDuringFocus = true;
+    }
+  });
+
+  function releasePointer(e) {
+    activeTouches.delete(e.pointerId);
+    if (e.pointerId === lookDragId) lookDragId = null;
+    if (activeTouches.size < 2) lastPinchDist = null;
+  }
+  dom.addEventListener('pointerup', releasePointer);
+  dom.addEventListener('pointercancel', releasePointer);
+  dom.addEventListener('pointerleave', releasePointer);
+
+  // Pure FOV Wheel Zoom (35°–60°, ZERO camera position movement!)
+  function adjustFov(deltaDeg) {
+    interruptAutoTour();
+    targetFov = THREE.MathUtils.clamp(targetFov + deltaDeg, MIN_FOV, MAX_FOV);
+  }
+
+  dom.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const step = Math.sign(e.deltaY) * Math.min(4.5, Math.max(1.8, Math.abs(e.deltaY) * 0.025));
+    adjustFov(step);
+  }, { passive: false });
+
+  // =========================================================================
+  // UNIFIED COLLISION-SAFE PATH NAVIGATION (A* Detour + Per-Frame Volumetric Collision!)
+  // =========================================================================
+  function navigateTo(goalPos, lookAtOrAngles, goalFov = DEFAULT_FOV, { speed = 2.6, minDur = 0.45, maxDur = 2.4, label = '', onDone = null } = {}) {
+    const startX = camera.position.x;
+    const startZ = camera.position.z;
+    const { path, usedDetour, reachable } = collision.findSafePath(startX, startZ, goalPos[0], goalPos[2]);
+    if (!reachable || path.length === 0) return { reachable: false, usedDetour: false, path: [] };
+
+    const endPt = path[path.length - 1];
+    let endYaw, endPitch;
+    if (Array.isArray(lookAtOrAngles)) {
+      const yp = yawPitchFromLook([endPt.x, EYE_HEIGHT, endPt.z], lookAtOrAngles);
+      endYaw = yp.yaw;
+      endPitch = yp.pitch;
+    } else if (lookAtOrAngles && typeof lookAtOrAngles.yaw === 'number') {
+      endYaw = lookAtOrAngles.yaw;
+      endPitch = THREE.MathUtils.clamp(lookAtOrAngles.pitch, MIN_PITCH_RAD, MAX_PITCH_RAD);
+    } else {
+      endYaw = targetYaw;
+      endPitch = targetPitch;
+    }
+
+    // Build cumulative arc-length table along safe A* polyline
+    const cumLen = [0];
+    for (let i = 1; i < path.length; i++) {
+      cumLen.push(cumLen[i - 1] + Math.hypot(path[i].x - path[i - 1].x, path[i].z - path[i - 1].z));
+    }
+    const totalLen = cumLen[cumLen.length - 1];
+    const dur = totalLen < 0.05 ? minDur : THREE.MathUtils.clamp(totalLen / speed, minDur, maxDur);
+
+    if (label || usedDetour) {
+      recordedPaths.push({
+        label: label || (usedDetour ? 'detour' : 'direct'),
+        usedDetour,
+        lengthM: Number(totalLen.toFixed(2)),
+        points: path.map((pt) => [Number(pt.x.toFixed(3)), Number(pt.z.toFixed(3))]),
+      });
+      if (recordedPaths.length > 20) recordedPaths.shift();
+    }
+
+    const clampedFov = THREE.MathUtils.clamp(goalFov, MIN_FOV, MAX_FOV);
+    pathAnim = {
+      t: 0,
+      dur,
+      path,
+      cumLen,
+      totalLen,
+      yaw0: yaw,
+      dYaw: shortestAngleDelta(yaw, endYaw),
+      pitch0: pitch,
+      pitch1: endPitch,
+      fov0: camera.fov,
+      fov1: clampedFov,
       onDone,
     };
+    targetYaw = yaw + pathAnim.dYaw;
+    targetPitch = endPitch;
+    targetFov = clampedFov;
+
+    return { reachable: true, usedDetour, path };
+  }
+
+  function startNextAutoTourLeg() {
+    if (mode !== 'auto') return;
+    const wp = AUTO_TOUR_WAYPOINTS[autoTourLeg % AUTO_TOUR_WAYPOINTS.length];
+    autoTourLeg = (autoTourLeg + 1) % AUTO_TOUR_WAYPOINTS.length;
+    navigateTo(wp.pos, wp.lookAt, DEFAULT_FOV, {
+      speed: 1.35, minDur: 1.8, maxDur: 4.5, label: `autotour_${autoTourLeg}`,
+      onDone: () => { if (mode === 'auto') startNextAutoTourLeg(); },
+    });
   }
 
   function setPreset(key, instant = false) {
@@ -138,19 +277,23 @@ export function createNavigation(engine, { onViewChanged = () => {}, onModeChang
     setMode('free');
     activeViewKey = key;
     onViewChanged(key);
+
+    const safe = collision.projectToWalkable(p.pos[0], p.pos[2]);
+    const yp = yawPitchFromLook([safe.x, EYE_HEIGHT, safe.z], p.lookAt);
+
     if (instant) {
-      camera.fov = p.fov;
+      camera.position.set(safe.x, EYE_HEIGHT, safe.z);
+      yaw = targetYaw = yp.yaw;
+      pitch = targetPitch = yp.pitch;
+      camera.fov = targetFov = THREE.MathUtils.clamp(p.fov, MIN_FOV, MAX_FOV);
       camera.updateProjectionMatrix();
-      camera.position.set(...p.pos);
-      clampInsideRoom(camera.position);
-      controls.target.set(...p.target);
-      controls.update();
-      anim = null;
-      velocity.set(0, 0, 0);
+      applyCameraTransform();
+      pathAnim = null;
+      velX.v = 0; velZ.v = 0;
       engine.updateDynamicLOD(true);
       return;
     }
-    startTransition(p.pos, p.target, p.fov, 0.56);
+    navigateTo([safe.x, EYE_HEIGHT, safe.z], p.lookAt, p.fov, { speed: 2.9, minDur: 0.45, maxDur: 2.2, label: `preset_${key}` });
   }
 
   function resetInitialView() {
@@ -160,35 +303,31 @@ export function createNavigation(engine, { onViewChanged = () => {}, onModeChang
 
   function walkToFloorPoint(worldPoint) {
     interruptAutoTour();
-    const dest = clampInsideRoom(new THREE.Vector3(worldPoint.x, 1.58, worldPoint.z));
-    const lookDir = new THREE.Vector3();
-    camera.getWorldDirection(lookDir);
-    lookDir.y = THREE.MathUtils.clamp(lookDir.y, -0.32, 0.18);
-    lookDir.normalize();
-    const newTarget = dest.clone().addScaledVector(lookDir, 2.4);
-
-    walkRing.position.set(dest.x, 0.009, dest.z);
+    const safe = collision.projectToWalkable(worldPoint.x, worldPoint.z, camera.position.x, camera.position.z);
+    walkRing.position.set(safe.x, 0.009, safe.z);
     walkRing.visible = true;
     ringPhase = 0;
     activeViewKey = '';
     onViewChanged('');
     if (focusAnchorPose) userMovedDuringFocus = true;
 
-    const dur = THREE.MathUtils.clamp(camera.position.distanceTo(dest) * 0.28, 0.42, 1.10);
-    startTransition([dest.x, dest.y, dest.z], [newTarget.x, newTarget.y, newTarget.z], 44.0, dur, () => {
-      walkRing.visible = false;
+    const res = navigateTo([safe.x, EYE_HEIGHT, safe.z], null, targetFov, {
+      speed: 2.4, minDur: 0.38, maxDur: 2.4, label: 'floor_walk',
+      onDone: () => { walkRing.visible = false; },
     });
-    return { x: Number(dest.x.toFixed(3)), y: Number(dest.y.toFixed(3)), z: Number(dest.z.toFixed(3)) };
+    return { x: Number(safe.x.toFixed(3)), y: EYE_HEIGHT, z: Number(safe.z.toFixed(3)), usedDetour: res.usedDetour };
   }
 
   function capturePoseSnapshot() {
-    return { pos: camera.position.clone(), target: controls.target.clone(), fov: camera.fov };
+    return { x: camera.position.x, z: camera.position.z, yaw, pitch, fov: camera.fov };
   }
 
-  function restorePoseSnapshot(pose, dur = 0.48) {
+  function restorePoseSnapshot(pose) {
     if (!pose) return false;
     setMode('free');
-    startTransition([pose.pos.x, pose.pos.y, pose.pos.z], [pose.target.x, pose.target.y, pose.target.z], pose.fov, dur);
+    navigateTo([pose.x, EYE_HEIGHT, pose.z], { yaw: pose.yaw, pitch: pose.pitch }, pose.fov, {
+      speed: 2.9, minDur: 0.42, maxDur: 2.2, label: 'restore_pose',
+    });
     return true;
   }
 
@@ -198,36 +337,39 @@ export function createNavigation(engine, { onViewChanged = () => {}, onModeChang
     userMovedDuringFocus = false;
 
     const fp = item.focusPose;
-    if (!fp) return { targetNdcX: 0 };
-    const endPos = clampInsideRoom(new THREE.Vector3(...fp.pos));
-    const endTarget = new THREE.Vector3(...fp.target);
+    if (!fp) return { preferDock: 'right' };
 
-    // Compute projected screen side of the item from the focused camera to pick smart dock side!
+    const safe = collision.projectToWalkable(fp.pos[0], fp.pos[2], camera.position.x, camera.position.z);
+    const lookTarget = [...fp.target];
+    const focusFov = THREE.MathUtils.clamp(fp.fov || 44.0, MIN_FOV, MAX_FOV);
+
+    // Smart dock side determination
     const tmpCam = camera.clone();
-    tmpCam.fov = fp.fov || 43.0;
+    tmpCam.fov = focusFov;
     tmpCam.updateProjectionMatrix();
-    tmpCam.position.copy(endPos);
-    tmpCam.lookAt(endTarget);
+    tmpCam.position.set(safe.x, EYE_HEIGHT, safe.z);
+    const baseYp = yawPitchFromLook([safe.x, EYE_HEIGHT, safe.z], lookTarget);
+    tmpCam.rotation.set(baseYp.pitch, baseYp.yaw, 0, 'YXZ');
     tmpCam.updateMatrixWorld();
 
-    // Subtle framing offset: Seewo strictly straight-on frontal focus (no skew!); others keep clear margin
     let preferDock = 'right';
     if (item.productId === 'prod_seewo_interactive_panel') {
       preferDock = 'right';
     } else if (item.worldCenter) {
       const proj = new THREE.Vector3(...item.worldCenter).project(tmpCam);
       preferDock = proj.x >= 0.05 ? 'left' : 'right';
-      // Gently nudge gaze opposite to card dock on desktop so subject sits cleanly in open viewport half
-      if (window.innerWidth > 680) {
-        const fwd = endTarget.clone().sub(endPos).normalize();
-        const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
-        const dist = endPos.distanceTo(endTarget);
-        endTarget.addScaledVector(right, (preferDock === 'right' ? 1 : -1) * dist * 0.14);
-      }
     }
 
-    focusAnchorPose = { pos: endPos.clone(), target: endTarget.clone() };
-    startTransition([endPos.x, endPos.y, endPos.z], [endTarget.x, endTarget.y, endTarget.z], fp.fov || 43.0, 0.54);
+    // Subtle yaw offset on desktop (NOT for Seewo straight-on frontal focus!) so subject stays cleanly clear of card
+    let finalYaw = baseYp.yaw;
+    if (window.innerWidth > 680 && item.productId !== 'prod_seewo_interactive_panel') {
+      finalYaw += (preferDock === 'right' ? -0.09 : 0.09);
+    }
+
+    focusAnchorPose = { x: safe.x, z: safe.z, yaw: finalYaw, pitch: baseYp.pitch };
+    navigateTo([safe.x, EYE_HEIGHT, safe.z], { yaw: finalYaw, pitch: baseYp.pitch }, focusFov, {
+      speed: 2.8, minDur: 0.45, maxDur: 2.2, label: `focus_${item.productId || item.categoryKey}`,
+    });
     return { preferDock };
   }
 
@@ -238,7 +380,7 @@ export function createNavigation(engine, { onViewChanged = () => {}, onModeChang
     focusAnchorPose = null;
     userMovedDuringFocus = false;
     if (shouldRestore && pose) {
-      restorePoseSnapshot(pose, 0.46);
+      restorePoseSnapshot(pose);
       return true;
     }
     return false;
@@ -250,11 +392,13 @@ export function createNavigation(engine, { onViewChanged = () => {}, onModeChang
     userMovedDuringFocus = false;
   }
 
+  // Keyboard movement: WASD + Arrow keys ONLY (Q/E vertical movement COMPLETELY REMOVED!)
   function handleKeyDown(e) {
     if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
     const k = e.key.toLowerCase();
-    if (['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) {
+    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) {
       keys.add(k);
+      pathAnim = null;
       interruptAutoTour();
     }
   }
@@ -263,106 +407,134 @@ export function createNavigation(engine, { onViewChanged = () => {}, onModeChang
   }
 
   function stepMove(dx, dz) {
+    pathAnim = null;
     interruptAutoTour();
-    const prev = camera.position.clone();
-    const next = clampInsideRoom(prev.clone().add(new THREE.Vector3(dx, 0, dz)));
-    const actual = next.clone().sub(prev);
-    camera.position.copy(next);
-    controls.target.add(actual);
-    if (focusAnchorPose && actual.lengthSq() > 0.0001) userMovedDuringFocus = true;
+    const res = collision.sweepMove(camera.position.x, camera.position.z, camera.position.x + dx, camera.position.z + dz);
+    const moved = Math.hypot(res.x - camera.position.x, res.z - camera.position.z);
+    camera.position.set(res.x, EYE_HEIGHT, res.z);
+    applyCameraTransform();
+    if (focusAnchorPose && moved > 0.01) userMovedDuringFocus = true;
     return {
-      moved: Number(actual.length().toFixed(4)),
-      pos: [Number(camera.position.x.toFixed(3)), Number(camera.position.y.toFixed(3)), Number(camera.position.z.toFixed(3))],
+      moved: Number(moved.toFixed(4)),
+      pos: [Number(camera.position.x.toFixed(3)), EYE_HEIGHT, Number(camera.position.z.toFixed(3))],
+      minWallDist: Number(collision.minWallDistance(res.x, res.z).toFixed(3)),
+      minObsDist: Number(collision.minObstacleDistance(res.x, res.z).toFixed(3)),
+      valid: collision.isPointValid(res.x, res.z, 0.002),
     };
   }
 
-  function updateAutoTour(dt) {
-    const segDur = 5.2;
-    const segCount = AUTO_TOUR_WAYPOINTS.length - 1;
-    tourTime = (tourTime + dt) % (segDur * segCount);
-    const segIdx = Math.floor(tourTime / segDur);
-    const u = (tourTime - segIdx * segDur) / segDur;
-    const s = u * u * (3 - 2 * u); // smoothstep easing
-    const a = AUTO_TOUR_WAYPOINTS[segIdx];
-    const b = AUTO_TOUR_WAYPOINTS[segIdx + 1];
-    camera.position.set(
-      THREE.MathUtils.lerp(a.pos[0], b.pos[0], s),
-      THREE.MathUtils.lerp(a.pos[1], b.pos[1], s),
-      THREE.MathUtils.lerp(a.pos[2], b.pos[2], s)
-    );
-    clampInsideRoom(camera.position);
-    controls.target.set(
-      THREE.MathUtils.lerp(a.target[0], b.target[0], s),
-      THREE.MathUtils.lerp(a.target[1], b.target[1], s),
-      THREE.MathUtils.lerp(a.target[2], b.target[2], s)
-    );
-    camera.fov = THREE.MathUtils.lerp(camera.fov, 44.0, Math.min(1, dt * 3));
-    camera.updateProjectionMatrix();
+  function setLookAngles(newYawDeg, newPitchDeg) {
+    pathAnim = null;
+    const yRad = THREE.MathUtils.degToRad(newYawDeg);
+    const pRad = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(newPitchDeg), MIN_PITCH_RAD, MAX_PITCH_RAD);
+    yaw = targetYaw = yRad;
+    pitch = targetPitch = pRad;
+    applyCameraTransform();
   }
 
-  function update(dt) {
-    if (mode === 'auto') {
-      updateAutoTour(dt);
-      controls.update();
-      return;
-    }
-
-    if (anim) {
-      anim.t += dt / anim.dur;
-      const s = Math.min(1, anim.t);
-      const e = s < 0.5 ? 2 * s * s : 1 - Math.pow(-2 * s + 2, 2) / 2;
-      camera.position.lerpVectors(anim.p0, anim.p1, e);
-      clampInsideRoom(camera.position, false);
-      controls.target.lerpVectors(anim.t0, anim.t1, e);
-      camera.fov = THREE.MathUtils.lerp(anim.f0, anim.f1, e);
+  function setFov(deg, instant = false) {
+    targetFov = THREE.MathUtils.clamp(deg, MIN_FOV, MAX_FOV);
+    if (instant) {
+      camera.fov = targetFov;
       camera.updateProjectionMatrix();
+    }
+  }
+
+  // Advance physics by arbitrary dt (also usable for simulated dt=0.25s low-FPS anti-tunnel testing!)
+  function update(dt) {
+    const safeDt = Math.min(Math.max(dt, 0.001), 0.30);
+
+    // 1. Path animation (STRICTLY enforces volumetric collision on EVERY single frame!)
+    if (pathAnim) {
+      pathAnim.t += safeDt / pathAnim.dur;
+      const s = Math.min(1, pathAnim.t);
+      const ease = s < 0.5 ? 2 * s * s : 1 - Math.pow(-2 * s + 2, 2) / 2;
+
+      if (pathAnim.totalLen > 1e-4) {
+        const targetDist = pathAnim.totalLen * ease;
+        let seg = 1;
+        while (seg < pathAnim.cumLen.length - 1 && pathAnim.cumLen[seg] < targetDist) seg++;
+        const segLen = Math.max(1e-5, pathAnim.cumLen[seg] - pathAnim.cumLen[seg - 1]);
+        const u = THREE.MathUtils.clamp((targetDist - pathAnim.cumLen[seg - 1]) / segLen, 0, 1);
+        const ax = pathAnim.path[seg - 1].x, az = pathAnim.path[seg - 1].z;
+        const bx = pathAnim.path[seg].x, bz = pathAnim.path[seg].z;
+        const desiredX = ax + (bx - ax) * u;
+        const desiredZ = az + (bz - az) * u;
+
+        // Volumetric collision ENFORCED on every animation frame!
+        const res = collision.sweepMove(camera.position.x, camera.position.z, desiredX, desiredZ);
+        camera.position.set(res.x, EYE_HEIGHT, res.z);
+      }
+
+      yaw = pathAnim.yaw0 + pathAnim.dYaw * ease;
+      pitch = THREE.MathUtils.clamp(THREE.MathUtils.lerp(pathAnim.pitch0, pathAnim.pitch1, ease), MIN_PITCH_RAD, MAX_PITCH_RAD);
+      targetYaw = yaw;
+      targetPitch = pitch;
+      camera.fov = THREE.MathUtils.clamp(THREE.MathUtils.lerp(pathAnim.fov0, pathAnim.fov1, ease), MIN_FOV, MAX_FOV);
+      targetFov = camera.fov;
+      camera.updateProjectionMatrix();
+      applyCameraTransform();
+
       if (s >= 1) {
-        const cb = anim.onDone;
-        anim = null;
+        const cb = pathAnim.onDone;
+        pathAnim = null;
         if (cb) cb();
       }
+    } else {
+      // 2. Smooth first-person look damping (position 100% untouched!)
+      const lookLerp = Math.min(1, safeDt * 18);
+      yaw += shortestAngleDelta(yaw, targetYaw) * lookLerp;
+      pitch = THREE.MathUtils.clamp(pitch + (targetPitch - pitch) * lookLerp, MIN_PITCH_RAD, MAX_PITCH_RAD);
+
+      // 3. Smooth pure-FOV zoom damping (position 100% untouched!)
+      if (Math.abs(camera.fov - targetFov) > 0.01) {
+        camera.fov = THREE.MathUtils.clamp(camera.fov + (targetFov - camera.fov) * Math.min(1, safeDt * 14), MIN_FOV, MAX_FOV);
+        camera.updateProjectionMatrix();
+      }
+
+      // 4. Smooth WASD / Arrow horizontal movement with sub-stepped volumetric collision
+      let moveFwd = 0, moveRight = 0;
+      if (keys.has('w') || keys.has('arrowup'))    moveFwd += 1;
+      if (keys.has('s') || keys.has('arrowdown'))  moveFwd -= 1;
+      if (keys.has('d') || keys.has('arrowright')) moveRight += 1;
+      if (keys.has('a') || keys.has('arrowleft'))  moveRight -= 1;
+
+      let desVx = 0, desVz = 0;
+      if (moveFwd !== 0 || moveRight !== 0) {
+        const len = Math.hypot(moveFwd, moveRight);
+        moveFwd /= len; moveRight /= len;
+        const mult = keys.has('shift') ? 1.55 : 1.0;
+        const fwdX = -Math.sin(yaw), fwdZ = -Math.cos(yaw);
+        const rgtX =  Math.cos(yaw), rgtZ = -Math.sin(yaw);
+        desVx = (fwdX * moveFwd + rgtX * moveRight) * MAX_SPEED * mult;
+        desVz = (fwdZ * moveFwd + rgtZ * moveRight) * MAX_SPEED * mult;
+      }
+      const rate = (desVx !== 0 || desVz !== 0) ? ACCEL : DECEL;
+      const alpha = Math.min(1, safeDt * rate);
+      velX.v += (desVx - velX.v) * alpha;
+      velZ.v += (desVz - velZ.v) * alpha;
+
+      if (Math.hypot(velX.v, velZ.v) > 0.005) {
+        const res = collision.sweepMove(
+          camera.position.x, camera.position.z,
+          camera.position.x + velX.v * safeDt,
+          camera.position.z + velZ.v * safeDt
+        );
+        const moved = Math.hypot(res.x - camera.position.x, res.z - camera.position.z);
+        camera.position.set(res.x, EYE_HEIGHT, res.z);
+        if (focusAnchorPose && moved > 0.005) userMovedDuringFocus = true;
+      } else if (desVx === 0 && desVz === 0) {
+        velX.v = 0; velZ.v = 0;
+      }
+
+      applyCameraTransform();
     }
 
     if (walkRing.visible) {
-      ringPhase += dt * 4.2;
+      ringPhase += safeDt * 4.2;
       const sc = 0.90 + Math.sin(ringPhase) * 0.12;
       walkRing.scale.set(sc, sc, 1);
     }
-
-    // Smooth acceleration & deceleration for WASD / Arrow movement
-    const desired = new THREE.Vector3();
-    if (keys.size > 0) {
-      anim = null;
-      const fwd = new THREE.Vector3();
-      camera.getWorldDirection(fwd);
-      fwd.y = 0;
-      if (fwd.lengthSq() > 1e-6) fwd.normalize();
-      const right = new THREE.Vector3().crossVectors(fwd, camera.up).normalize();
-      const mult = keys.has('shift') ? 1.55 : 1.0;
-      if (keys.has('w') || keys.has('arrowup'))    desired.add(fwd);
-      if (keys.has('s') || keys.has('arrowdown'))  desired.sub(fwd);
-      if (keys.has('d') || keys.has('arrowright')) desired.add(right);
-      if (keys.has('a') || keys.has('arrowleft'))  desired.sub(right);
-      if (desired.lengthSq() > 1e-6) desired.normalize().multiplyScalar(MAX_SPEED * mult);
-      if (keys.has('e')) desired.y += 1.0;
-      if (keys.has('q')) desired.y -= 1.0;
-    }
-
-    const rate = desired.lengthSq() > 1e-6 ? ACCEL : DECEL;
-    velocity.lerp(desired, Math.min(1, dt * rate));
-    if (velocity.lengthSq() > 0.0004) {
-      const prev = camera.position.clone();
-      const next = clampInsideRoom(prev.clone().addScaledVector(velocity, dt));
-      const actual = next.clone().sub(prev);
-      camera.position.copy(next);
-      controls.target.add(actual);
-      if (focusAnchorPose && actual.lengthSq() > 0.00001) userMovedDuringFocus = true;
-    } else if (desired.lengthSq() === 0) {
-      velocity.set(0, 0, 0);
-    }
-
-    controls.update();
-    clampInsideRoom(camera.position, !anim);
   }
 
   return {
@@ -379,13 +551,22 @@ export function createNavigation(engine, { onViewChanged = () => {}, onModeChang
     handleKeyDown,
     handleKeyUp,
     stepMove,
+    setLookAngles,
+    setFov,
+    adjustFov,
+    navigateTo,
     update,
+    isAnimating: () => Boolean(pathAnim),
     getActiveView: () => activeViewKey,
+    getRecordedPaths: () => recordedPaths.slice(),
     getPose: () => ({
-      pos: [Number(camera.position.x.toFixed(3)), Number(camera.position.y.toFixed(3)), Number(camera.position.z.toFixed(3))],
-      target: [Number(controls.target.x.toFixed(3)), Number(controls.target.y.toFixed(3)), Number(controls.target.z.toFixed(3))],
-      fov: Number(camera.fov.toFixed(1)),
+      pos: [Number(camera.position.x.toFixed(4)), Number(camera.position.y.toFixed(4)), Number(camera.position.z.toFixed(4))],
+      yawDeg: Number(THREE.MathUtils.radToDeg(yaw).toFixed(2)),
+      pitchDeg: Number(THREE.MathUtils.radToDeg(pitch).toFixed(2)),
+      fov: Number(camera.fov.toFixed(2)),
+      minWallDist: Number(collision.minWallDistance(camera.position.x, camera.position.z).toFixed(3)),
+      minObsDist: Number(collision.minObstacleDistance(camera.position.x, camera.position.z).toFixed(3)),
+      valid: collision.isPointValid(camera.position.x, camera.position.z, 0.002),
     }),
-    isUserMovedDuringFocus: () => userMovedDuringFocus,
   };
 }

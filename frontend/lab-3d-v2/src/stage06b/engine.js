@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 
@@ -35,20 +34,11 @@ export async function createLabSceneEngine(hostEl, onProgress = () => {}) {
 
   const w0 = hostEl.clientWidth || window.innerWidth;
   const h0 = hostEl.clientHeight || window.innerHeight;
-  const camera = new THREE.PerspectiveCamera(44, w0 / h0, 0.02, 70);
+  // First-person YXZ camera with calibrated near plane (0.08m << 0.30m collider & 0.50m wall clearance)
+  const camera = new THREE.PerspectiveCamera(44, w0 / h0, 0.08, 70);
+  camera.rotation.order = 'YXZ';
   camera.layers.set(LAYER_COMMON);
   camera.layers.enable(LAYER_MAIN_ONLY);
-
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.08;
-  controls.rotateSpeed = 0.65;
-  controls.zoomSpeed = 0.90;
-  controls.enablePan = false;
-  controls.minDistance = 0.16;
-  controls.maxDistance = 13.5;
-  controls.minPolarAngle = 0.10;
-  controls.maxPolarAngle = Math.PI * 0.92;
 
   const winKey = new THREE.DirectionalLight(0xfcfdff, 0.26);
   winKey.position.set(-5.8, 3.60, 4.20);
@@ -793,7 +783,7 @@ export async function createLabSceneEngine(hostEl, onProgress = () => {}) {
   let lastCounts = { tris: Math.round(shellTris), verts: Math.round(shellVerts) };
 
   function updateDynamicLOD(force = false) {
-    if (!force && camera.position.distanceToSquared(lastLodCamPos) < 0.04) return;
+    if (!force && camera.position.distanceToSquared(lastLodCamPos) < 0.25) return;
     lastLodCamPos.copy(camera.position);
     let dynTris = 0, dynVerts = 0;
     const thrSq = LOD_DIST_M * LOD_DIST_M;
@@ -860,8 +850,12 @@ export async function createLabSceneEngine(hostEl, onProgress = () => {}) {
     planarGlassMaterial.uniforms.uResolution.value.set(reflectRT.width, reflectRT.height);
   }
 
+  const islandLowerGeos = modBuckets.IslandLower.map((m) => m.geometry);
+  const stoolGeos = modBuckets.LabStool.map((m) => m.geometry);
+
   return {
-    scene, camera, renderer, controls, manifest, catalog, pickableTargets,
+    scene, camera, renderer, manifest, catalog, pickableTargets,
+    roomRoot, islandLowerGeos, stoolGeos,
     updateDynamicLOD, updatePlanarReflection, handleResize,
     getCounts: () => lastCounts,
     getReflCalls: () => lastReflCalls,
